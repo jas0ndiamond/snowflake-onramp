@@ -1,0 +1,16 @@
+# Log redaction rules: one rule per line, "REGEX<TAB>REPLACEMENT".
+# Applied in order to every log line, replacing all matches. $1..$9 in the
+# replacement refer to capture groups. Used by perl (Linux/macOS, see
+# redact_stream in lib/launch.sh) and .NET Regex (Windows, lib/launch.ps1),
+# so keep to syntax both support: (?:...), (?=...), \b, {m,n}, [...].
+#
+# 1. A console line carrying SDP: keep the prefix up to the first ': "'.
+^(?=.*(?:v=0\\r\\n|a=candidate|c=IN IP[46] ))(.*?): ".*$	$1: "[SDP redacted]"
+# 2. Any other line carrying SDP: drop it entirely.
+^.*(?:v=0\\r\\n|a=candidate|c=IN IP[46] ).*$	[SDP redacted]
+# 3. IPv4 addresses.
+\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b	<ip4>
+# 4. Compressed IPv6 (contains "::"); must run before the full form.
+\b(?:[0-9a-fA-F]{1,4}:){1,7}:(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?	<ip6>
+# 5. Full-form IPv6 (4 to 8 groups, so C++ "a::b" names and times survive).
+\b[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){3,7}\b	<ip6>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Snowflake: how it runs</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  .lede { color: var(--muted); margin: 0 0 1.5rem; }
+  h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; }
+  ul { padding-left: 1.2rem; margin: 0; }
+  li { margin: .35rem 0; }
+  table { border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  th, td { text-align: left; padding: .4rem .9rem; border-bottom: 1px solid var(--line); }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  th { font-weight: 600; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  code { font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+<h1>Your Snowflake: how it runs</h1>
+<p class="lede">Snowflake is running in the Snowflake extension; its icon is on the toolbar. This tab is only notes; you can close it.</p>
+
+<h2>Keep it running</h2>
+<ul>
+  <li><strong>Keep this Firefox window open.</strong> Closing it stops your Snowflake. So does pressing Ctrl+C in the window that started it.</li>
+  <li><strong>Keep the computer awake.</strong> Sleep, hibernation, shutting down, or closing a laptop's lid stops your Snowflake, and it does not start again by itself. To keep helping, set the computer not to sleep while it is plugged in, and start Snowflake again after a restart.</li>
+</ul>
+
+<h2>Bandwidth</h2>
+<ul>
+  <li><strong>No cap:</strong> the Snowflake extension has no bandwidth limit, so it uses as much as the person connected needs. On a metered connection or a data plan, start it with <code>--firefox</code> instead, which is capped.</li>
+  <li>Hours can pass with nobody connected. That is normal.</li>
+</ul>
+
+<h2>What it shares</h2>
+<ul>
+  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
+  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
+</ul>
+
+<h2>This run</h2>
+<ul class="muted">
+  <li>Firefox 160.0, downloaded from Mozilla and verified. It is kept apart from your own browser and installs nothing.</li>
+  <li>This run&#39;s log, with people&#39;s IP addresses removed, is kept for 7 days in /logs.</li>
+</ul>
+</main>
+</body>
+</html>
