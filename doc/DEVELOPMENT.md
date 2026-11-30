@@ -46,6 +46,7 @@ after the page's real 24-hour reload. It is tested with a stub Firefox
 | `lib/policies.json`, `lib/user.js` | Firefox lockdown and profile prefs |
 | `lib/redact.rules` | Log redaction rules, shared by perl and .NET |
 | `page/index.html.in`, `page/notes.html.in` | Info page and static-site template; notes-tab template |
+| `page/favicon.png` | The pages' favicon, embedded in both templates as a `data:` URI (a test checks they match) |
 | `tools/create_site_dist.sh`, `tools/apache-vhost.conf.in` | Build the deployable site (a directory, `.tar.gz` or `.zip`): the page, a QR code of its URL, and optionally an Apache vhost |
 | `.github/workflows/pages.yml` | Test, build and publish the site to GitHub Pages (started by hand) |
 | `tools/search-engines.sh` | After a Firefox update: check the search-engine policy still hides every engine except DuckDuckGo |

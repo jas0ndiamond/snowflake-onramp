@@ -1349,6 +1349,63 @@ Tested 2026-11-13 with `curl -I`:
   slash), upload-pages-artifact v5.0.0, deploy-pages v5.0.1. The workflow
   has not yet run on GitHub.
 
+## Frame sandbox
+
+Added 2026-11-30 to the Snowflake `<iframe>` on the site and info pages:
+`sandbox="allow-scripts allow-same-origin allow-popups
+allow-popups-to-escape-sandbox allow-modals"`.
+- **Why:** if `embed-snowflake.torproject.org` were compromised, its frame
+  could try to navigate the visitor's tab away (to a phishing page, say).
+  The sandbox removes that; the CSP already limits what the frame is.
+- **What Tor's page needs** (read 2026-11-29/30: `embed.html`, `embed.js`,
+  `popup.js`):
+  - scripts;
+  - its own origin, for `localStorage` (the Enabled setting) and the
+    legacy consent cookie;
+  - a new tab for its one link (`<a target="_blank">` "Learn more"),
+    opened unsandboxed;
+  - `allow-modals`: the HTML spec suppresses `beforeunload` prompts from a
+    sandboxed frame without it, and `silent=0` relies on that "leave
+    page?" prompt;
+  - not needed: no forms, downloads, or top-level navigation. Its 24 h
+    `meta refresh` still works, because `allow-scripts` lifts the sandbox's
+    block on automatic features.
+- `allow-scripts` with `allow-same-origin` only defeats a sandbox for
+  same-origin content; this frame is cross-origin, so the page can't reach
+  it either way.
+- **Tested 2026-11-30:**
+  - System Firefox, site page over HTTP with its CSP header (Marionette):
+    clicking the switch stored `snowflake-allow` = `1`; the page reached
+    "Your Snowflake is ready to help users circumvent censorship"; "Learn
+    more" opened a new tab; `top.location = ...` from the frame threw
+    `SecurityError` and the page stayed put.
+  - Launcher Firefox 161, `--firefox --info-page` headless: `Starting
+    snowflake` with no click, NAT type `restricted`.
+  - Not tested: Chrome and other browsers (same spec; unverified), and
+    the "leave page?" prompt itself.
+
+## Favicon
+
+Added 2026-11-30:
+- **Source:** Tor's embedded Snowflake page uses
+  `https://embed-snowflake.torproject.org/assets/toolbar-on.ico` (the purple
+  snowflake, 32x32, sha256 `5d3fae97...c867`). It was converted to PNG
+  (`page/favicon.png`, 2279 bytes, pixel-identical) and embedded in both
+  templates as a `data:` URI, so it needs no request and works from
+  `file:` pages and in the locked-down Firefox. Not used: Tor's purple
+  onion (snowflake.torproject.org's favicon), Tor's main logo, which would
+  make a volunteer page look like an official Tor Project site.
+- **CSP:** favicons fall under `img-src` (MDN). With `default-src 'none'`
+  they were blocked, so every page's `<meta>` CSP, the MANUAL's header
+  examples, `tools/apache-vhost.conf.in` and http-public's sor vhost now add
+  `img-src data:`. That allows inline images only; nothing is fetched.
+- **Tested** (Marionette, reading the tab's icon from the browser UI): the
+  site page over HTTP with the CSP header, in the system Firefox; the notes
+  tab from a `file:` URL in the launcher's Firefox 161 with its policies.
+  Both showed the `data:` icon. Firefox 161 needs
+  `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` for Marionette's chrome context (the
+  older `-remote-allow-system-access` flag is refused).
+
 ## Cloudflare in front of the site
 
 **Observed 2026-11-29** (`curl -sS https://sor.jas0n.ca/`, compared with a

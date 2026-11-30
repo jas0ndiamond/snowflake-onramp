@@ -427,6 +427,8 @@ check "generate-site succeeds" test "$rc" -eq 0
 check "site index.html written" test -f "$SITE/index.html"
 check "site page matches golden file" cmp -s "$ROOT/tests/golden/site-default.html" "$SITE/index.html"
 check "site page is world-readable" test "$(stat -c %a "$SITE/index.html")" = 644
+check "site page: Snowflake frame sandboxed to exactly the flags it needs" grep -q 'sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>' "$SITE/index.html"
+check "  ...never allowed to navigate the page away" bash -c "! grep -q 'allow-top-navigation' '$SITE/index.html'"
 check "site page has CSP limited to the badge" grep -q "frame-src https://embed-snowflake.torproject.org;" "$SITE/index.html"
 check "site page has no scripts" bash -c "! grep -qi '<script' '$SITE/index.html'"
 check "site page has no local wording" bash -c "! grep -q 'Logs for this run' '$SITE/index.html'"
@@ -469,7 +471,7 @@ check "notes ceilings follow the cap" grep -q '<td>0.9 GB</td>' "$T/notes-10k.ht
 check "no template markers in any notes variant" bash -c "! grep -qE '@@|<!--(BEGIN|END)' '$T'/notes-*.html"
 # Addresses may appear as text; nothing may load or link (the policy blocks
 # every site but the badge, so a link would open a "blocked" page).
-check "notes page has no scripts, remote content or links" bash -c "! grep -qiE '<script|<link|src=|href=|url\\(' '$T'/notes-*.html"
+check "notes page has no scripts, remote content or links (the favicon is inline data)" bash -c "! sed 's|<link rel=\"icon\" type=\"image/png\" href=\"data:image/png;base64,[A-Za-z0-9+/=]*\">||' '$T'/notes-*.html | grep -qiE '<script|<link|src=|href=|url\\('"
 check "notes page opens with the same warning as the site" test "$(warning "$T/notes-default.html")" = "$(warning "$SITE/index.html")"
 check "notes page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$T/notes-default.html" | tail -1)" = '<h2>Bandwidth'
 check "notes page: a rule before every section" test "$(grep -c '^<hr>$' "$T/notes-default.html")" = "$(grep -c '<h2[ >]' "$T/notes-default.html")"
@@ -491,6 +493,11 @@ for item in 'class="warning"' '<h2>What is Snowflake?</h2>' '<strong>What it sha
     check "every page has: $item" on_every_page "$item"
 done
 check "every page has its sections in the same order" same_on_every_page headings
+favicon_uri() { grep -o 'rel="icon" type="image/png" href="data:image/png;base64,[A-Za-z0-9+/=]*"' "$1" | sed 's/.*base64,//; s/"$//'; }
+check "every page has the favicon, the same one" same_on_every_page favicon_uri
+check "  ...and it is page/favicon.png" test "$(favicon_uri "$SITE/index.html")" = "$(base64 -w0 "$ROOT/page/favicon.png")"
+check "  ...which is a 32x32 PNG" bash -c "file '$ROOT/page/favicon.png' | grep -q 'PNG image data, 32 x 32'"
+check "every page's CSP allows only data: images (for the favicon)" on_every_page "content=\"default-src 'none'; img-src data:; "
 check "site page: note under the switch says it turns itself off at reloads" grep -q '<p class="switch-note">Click <strong>Enabled</strong>. It switches itself off whenever this page reloads' "$SITE/index.html"
 check "site page: metered-connection advice for visitors" grep -q "On a metered connection or a data plan, don't switch it on" "$SITE/index.html"
 check "info page: note under the switch says it turns on by itself" grep -q "This switch turns on by itself; there's nothing to click" "$iprof/sfb-page/index.html"

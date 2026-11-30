@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>snowflake-onramp</title>
+<!-- Favicon: Tor's Snowflake icon (page/favicon.png), inline so it needs no request. -->
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
 <style>
   :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; --warn: #b45309; --warn-bg: #fff7e6; }
   @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; --warn: #f0a04b; --warn-bg: #2d2214; } }
@@ -55,7 +57,12 @@
   <li><strong>Your IP address:</strong> the people you help, and a censor watching for Snowflakes, can see it. At worst, your IP address gets blocked in that country.</li>
 </ul>
 <div class="badge">
-  <iframe src="@@IFRAME_SRC@@" title="Snowflake proxy" referrerpolicy="no-referrer"></iframe>
+<!-- sandbox: only what Tor's page uses. Scripts and its own storage (the
+     Enabled setting), new tabs for its "Learn more" link (unsandboxed), and
+     its "leave page?" prompt (silent=0). Not allowed: navigating this page
+     away, forms, downloads. doc/FINDINGS.md, "Frame sandbox". -->
+  <iframe src="@@IFRAME_SRC@@" title="Snowflake proxy" referrerpolicy="no-referrer"
+    sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>
 </div>
 <!--BEGIN site-->
 <p class="switch-note">Click <strong>Enabled</strong>. It switches itself off whenever this page reloads, including once a day, so check it and switch it on again.</p>

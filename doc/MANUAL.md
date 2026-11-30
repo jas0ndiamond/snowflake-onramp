@@ -312,8 +312,12 @@ Two settings make this work:
 `--generate-site DIR` writes one self-contained file, `DIR/index.html` (the
 "site" variant of the template), for any web server:
 - no JavaScript; inline CSS only;
-- a `<meta>` Content-Security-Policy allowing only the Snowflake iframe;
+- a `<meta>` Content-Security-Policy allowing only the Snowflake iframe,
+  and `data:` images for the favicon (Tor's Snowflake icon, embedded in the
+  page from `page/favicon.png`, so it needs no request);
 - `no-referrer`;
+- the Snowflake frame is sandboxed to what Tor's page needs: it can't
+  navigate the page away ([FINDINGS](FINDINGS.md#frame-sandbox));
 - the `--ratelimit`, `--debug` and `--silent` values written into the
   iframe address. A public page would usually use `--no-debug`; debug only
   adds detail to each visitor's browser console.
@@ -325,14 +329,14 @@ Regenerating with the same settings is a no-op.
 
 ```nginx
 # nginx
-add_header Content-Security-Policy "default-src 'none'; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+add_header Content-Security-Policy "default-src 'none'; img-src data:; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
 add_header X-Content-Type-Options nosniff always;
 add_header Referrer-Policy no-referrer always;
 ```
 
 ```apache
 # Apache (mod_headers)
-Header always set Content-Security-Policy "default-src 'none'; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+Header always set Content-Security-Policy "default-src 'none'; img-src data:; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 Header always set X-Content-Type-Options nosniff
 Header always set Referrer-Policy no-referrer
 ```
@@ -340,7 +344,7 @@ Header always set Referrer-Policy no-referrer
 ```caddy
 # Caddy
 header {
-    Content-Security-Policy "default-src 'none'; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Content-Security-Policy "default-src 'none'; img-src data:; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     X-Content-Type-Options nosniff
     Referrer-Policy no-referrer
 }
