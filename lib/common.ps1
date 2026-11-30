@@ -16,7 +16,7 @@ $script:VersionRe = '^[0-9]+\.[0-9]+(\.[0-9]+)?$'
 $script:ExtVersionRe = '^[0-9]+(\.[0-9]+){1,3}$'
 $script:MinRatelimitBytes = 10 * 1024
 $script:DefaultRatelimit = '256k'
-$script:KeepFirefoxVersions = 2
+$script:KeepFirefoxVersions = 6
 # Microsoft Edge is absent by project decision; Tor Browser can't run Snowflake.
 $script:BrowserPreference = @('firefox', 'chrome', 'brave', 'safari', 'vivaldi', 'opera', 'chromium', 'ddg')
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding $false
@@ -25,6 +25,10 @@ $script:Inv = [System.Globalization.CultureInfo]::InvariantCulture
 # Test hook only (the suite shortens it); not a user setting.
 $script:WatchdogSecs = 60
 if ($env:SFB_WATCHDOG_SECS) { $script:WatchdogSecs = [int]$env:SFB_WATCHDOG_SECS }
+# Shortest time between two restarts after the page turns itself off (as
+# RESTART_MIN_SECS in lib/common.sh). Test hook only.
+$script:RestartMinSecs = 600
+if ($env:SFB_RESTART_MIN_SECS) { $script:RestartMinSecs = [int]$env:SFB_RESTART_MIN_SECS }
 
 class SfbExit : System.Exception {
     [int]$Code

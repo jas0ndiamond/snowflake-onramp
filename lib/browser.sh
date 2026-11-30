@@ -77,7 +77,8 @@ mode_browser() {
     plat_open_browser "$id" "$(browser_field "$list" "$id" 3)" "$url" \
         || die "could not open $name. Open this address in a browser yourself: $url"
     say ""
-    say "- Click the \"Enabled\" switch on the page once to start helping."
+    say "- Click the \"Enabled\" switch on the page to start helping. A bug in Tor's page makes"
+    say "  it forget this whenever the page loads: switch it on again after each reload."
     say "- Keep that tab open, in its own window, not minimised. Closing it stops your Snowflake."
     say "- Keep the computer awake. Sleep, hibernation or shutting down stops your Snowflake,"
     say "  and it doesn't start again by itself: open the page again afterwards."
@@ -86,7 +87,8 @@ mode_browser() {
     else
         say "- Bandwidth: $(cap_text)"
     fi
-    say "- The page reloads itself every 24 hours to get updates. If someone is connected"
-    say "  then, they are dropped for about 20 seconds and carry on through another Snowflake."
+    say "- The page reloads itself every 24 hours to get updates, and that turns it off (the"
+    say "  same bug): check the switch daily and turn it on again. For a Snowflake that turns"
+    say "  itself back on, use --firefox."
     say "You can close this window now; the browser keeps running Snowflake."
 }

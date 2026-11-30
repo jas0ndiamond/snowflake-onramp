@@ -60,6 +60,12 @@ install_policies() {
     detail "policies: installed into $dist ($(policy_names))"
 }
 
+# prune_firefox_cache - keeps the newest KEEP_FIREFOX_VERSIONS cached
+# versions and removes older ones. Run only after a download succeeds, so
+# the cache grows to the limit and a 7th download removes the oldest.
+# Removing a version in use (another Snowflake still running from it) may
+# fail on some systems; that's a warning, not an error, since the download
+# this run needs has already succeeded.
 prune_firefox_cache() {
     local keep_list v d
     keep_list=$(for d in "$CACHE_DIR"/firefox/*/; do
@@ -71,9 +77,9 @@ prune_firefox_cache() {
         v=$(basename -- "$d")
         [[ $v =~ $VERSION_RE ]] || continue
         grep -qxF -- "$v" <<<"$keep_list" && continue
-        detail "removing old cached Firefox $v"
-        chmod -R u+w -- "$CACHE_DIR/firefox/$v"
-        rm -rf -- "${CACHE_DIR:?}/firefox/$v"
+        say "removing the oldest downloaded Firefox, $v (keeping $KEEP_FIREFOX_VERSIONS)"
+        remove_firefox_dir "$CACHE_DIR/firefox/$v" \
+            || warn "could not remove Firefox $v ($CACHE_DIR/firefox/$v); --cache --rm $v removes it later"
     done
 }
 
@@ -115,6 +121,7 @@ download_firefox() {
         say "downloading Firefox $ver..."
         if plat_install_firefox "$ver"; then
             FIREFOX_VERSION=$ver
+            prune_firefox_cache
             return 0
         fi
         [[ -n $cached ]] || die "could not download Firefox $ver, and none is cached. Check your internet connection and try again."
@@ -156,7 +163,6 @@ resolve_firefox() {
         ver=$(newest_cached_version) || die "could not reach Mozilla to download Firefox, and none is cached. Check your internet connection and try again."
     fi
     install_policies "$(plat_dist_dir "$ver")"
-    ((OPT_OFFLINE)) || prune_firefox_cache
     FIREFOX=$(plat_firefox_bin "$ver")
     FIREFOX_VERSION=$ver
 }

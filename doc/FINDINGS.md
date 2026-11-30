@@ -41,6 +41,10 @@ links to the evidence below.
   labels are swapped: "up" is bytes received. [→](#controls)
 - The page logs every user's SDP, which contains their IP address. Logs
   must be redacted. [→](#the-logs-contain-censored-users-ip-addresses)
+- The badge deletes its own stored consent on every load (Tor bug since
+  2025-01), so a reload, including its own 24 h one, turns Snowflake off.
+  `--firefox` restarts Firefox when that happens; other modes need a click.
+  [→](#the-badge-forgets-consent-on-every-load)
 - Consent is a localStorage flag. A legacy cookie `snowflake-allow=1` is
   upgraded into it, which is how it is pre-set. [→](#seeding-the-cookie-gives-consent-without-a-click)
 - Framed in a local `file:` page under Total Cookie Protection, the page
@@ -121,6 +125,13 @@ links to the evidence below.
 - Ending an SSH session kills every process it started, so cleanup can't
   be observed that way.
   [→ all Windows items](#windows-windows-10-22h2-powershell-51-and-76)
+
+**Hosting the site**
+- Cloudflare's JavaScript detections inject an inline `<script>` into
+  every proxied HTML page. The page's CSP blocks it (one console error, no
+  other effect); allowing it would need a per-request nonce and dropping
+  the page's own `<meta>` CSP. Not allowed: turn the feature off in
+  Cloudflare instead. [→](#cloudflare-in-front-of-the-site)
 
 **Shell, tools and arithmetic**
 - In a `.desktop` file, `%k` (its own path) expands to nothing under GLib
@@ -379,8 +390,13 @@ Broker, relay, STUN server and `maxNumClients=1` are hard-coded in `Config`.
   `turbotunnel.NewRedialPacketConn`. The client declares a proxy dead after
   `SnowflakeTimeout = 20 * time.Second` of silence and redials through a new
   one. Expect a stall of about 20 s or more for that one user, once a day.
-- After the reload, consent still holds (localStorage persists), so the
-  badge starts again on its own. The 24 h stats reset.
+- ~~After the reload, consent still holds (localStorage persists), so the
+  badge starts again on its own.~~ **Correction 2026-11-29:** wrong; that
+  test used a local stand-in page, not the badge. A reload of the real badge
+  **clears consent**, so after the 24 h reload Snowflake is off
+  (`Currently not active`) until someone clicks **Enabled**. See
+  [The badge forgets consent on every load](#the-badge-forgets-consent-on-every-load).
+  The 24 h stats reset.
 - **Can it be stopped?** Yes, with `accessibility.blockautorefresh=true`.
   The same test with it set gave 1 load and no reload in 15 s. Firefox then
   shows a "prevented this page from automatically reloading" bar with an
@@ -432,6 +448,58 @@ Verified (`init-badge.js:104-108,199-213`). The badge runs only if
 `localStorage["snowflake-allow"] === "1"` for its origin. If a legacy cookie
 `snowflake-allow=1` exists, the badge copies it into localStorage and
 deletes the cookie.
+
+### The badge forgets consent on every load
+
+Verified 2026-11-29 (deployed badge `embed.js`, Last-Modified 24 Sep 2025;
+snowflake-webext `main` `util.js` and `init-badge.js`; introduced in
+commit `68d41fdd`, 2025-01-22, "Use localStorage instead of cookies for
+badge"). Not reported upstream as of that date (searched snowflake-webext
+issues for consent, localStorage, toggle, remember).
+- `Util.hasLocalStorage()` tests storage by writing and **removing** the
+  key `"snowflake-allow"`, the same key the badge keeps consent under
+  (`LOCALSTORAGE_NAME`). `init()` runs it before `update()` reads consent,
+  so every load deletes the stored consent first.
+- The legacy cookie path works once: `update()` copies a
+  `snowflake-allow=1` cookie into localStorage and expires the cookie. The
+  next load wipes the localStorage copy, and the cookie is gone.
+- **Tested** (Firefox headless, Marionette, persistent profile):
+  - `https://sor.jas0n.ca/`: click **Enabled** → `snowflake-allow` = `1`;
+    reload → unchecked, key gone; restart → unchecked.
+  - The same with the badge loaded top-level, and framed in a page on
+    `127.0.0.1` (no server headers): identical, so it isn't the site's
+    headers, framing, or partitioned storage.
+  - Control: plain `localStorage` in the same harness survives navigation.
+  - Cookie seeded (the `--firefox` method): load 1 enabled with no click;
+    load 2 (what the 24 h reload does) off.
+- **Impact:** every mode that runs the badge stops at its first reload:
+  - default browser and site visitors: a click on every visit, and again
+    after each 24 h reload;
+  - `--firefox`: runs for up to 24 h, then stops silently (the watchdog
+    only checks startup).
+  - `--extension` is not affected (its consent is in extension storage).
+- **Re-seeding works with Firefox's own cookie DB** (tested 2026-11-29,
+  Firefox 161.0 headless, Marionette): a profile whose `cookies.sqlite`
+  Firefox created (`user_version` 17), with no consent; `seed_consent`
+  adds only the row; next start → enabled with no click; the load after
+  that → off again.
+- **Decision (2026-11-29):** `--firefox` restarts Firefox when the page
+  turns itself off (`turned_itself_off`/`stop_monitor` in `lib/launch.sh`,
+  `Read-MozLogs` and `Invoke-FirefoxMode` in `lib/launch.ps1`):
+  - Trigger: after `Starting snowflake`, a `Currently not active.` whose
+    previous `Snowflake:` line is `== snowflake proxy ==` (`init()` logs
+    the banner and calls `update()` at once). A user switching it off
+    calls `update()` from the switch, with no banner, and is left alone.
+  - Consent is seeded again before the restart, adding only the row to the
+    cookie DB Firefox made (no `PRAGMA user_version`, no `CREATE TABLE`).
+  - At most one restart per 10 minutes; sooner, only a warning.
+  - The site and own-browser pages tell visitors to switch it on each
+    visit and after the daily reload; nothing on our side can keep consent
+    in Tor's cross-site frame.
+  - Tested with a stub Firefox (tests/run.sh: restart, re-seed into a DB
+    with a different `user_version`, user switch-off, the 10-minute guard)
+    and the Windows detection and re-seed in tests/run.ps1. A real 24 h
+    reload has not been observed end to end.
 
 ### Seeding the cookie gives consent without a click
 
@@ -586,6 +654,11 @@ Verified (`init-badge.js`, `snowflake.js`, `proxypair.js`):
   `Could not connect to bridge.`
 - **With `?debug=1`:** `Connection closed. Traffic (up|down): A MB|B MB`.
 - **Statistics:** none are stored; there's no persistent counter.
+- **Extension 0.10.2** (`snowflake.js`, read 2026-11-29) logs the same
+  `NAT type: X` and `Setting NAT type: X` lines, so the launcher's
+  plain-language NAT line (`log_pipeline`, `Write-NatMeaning`) works in
+  both modes. Only `restricted` and `unrestricted` are explained there;
+  `unknown` is logged on the first poll, before the check finishes.
 
 ## NAT type and broker pools
 
@@ -1063,6 +1136,16 @@ reopens itself in the first terminal program found
 (`x-terminal-emulator`, `gnome-terminal`, ..., `xterm`). Tested with a stub
 `x-terminal-emulator`.
 
+It pauses ("Press Enter to close this window") only when the window was
+opened to run it, because that window closes when the script exits. That
+means either it reopened itself (`SFB_IN_TERMINAL`), or its parent process
+(`/proc/$PPID/comm`, else `ps`) isn't a known shell, as with a file
+manager's "Run in Terminal". Typed in a shell, e.g. `./start-linux.sh
+--help`, it doesn't pause. An unknown or unreadable parent pauses: an extra
+prompt is harmless. Tested with script(1) and a stub `bin/snowflake.sh`
+(tests/run.sh). Not changed on macOS: Finder runs a `.command` through a
+shell, so its parent can't tell a double-click from typing.
+
 ### Architecture (ARM builds)
 
 Verified 2026-11-11: `releases/160.0/SHA512SUMS` lists `linux-x86_64`,
@@ -1256,6 +1339,57 @@ Tested 2026-11-13 with `curl -I`:
   (output `base_url`, e.g. `https://octocat.github.io/my-repo`, no trailing
   slash), upload-pages-artifact v5.0.0, deploy-pages v5.0.1. The workflow
   has not yet run on GitHub.
+
+## Cloudflare in front of the site
+
+**Observed 2026-11-29** (`curl -sS https://sor.jas0n.ca/`, compared with a
+fresh `tools/create_site_dist.sh --url https://sor.jas0n.ca/` build):
+- **The served page matched the build except for one line.** Cloudflare
+  inserted an inline `<script>` before `</body>`. Response headers:
+  `server: cloudflare`, `cf-cache-status: DYNAMIC`, and the site's own CSP.
+- **The script is JavaScript detections.** It embeds the request's ray ID,
+  then adds a hidden iframe that loads
+  `/cdn-cgi/challenge-platform/scripts/jsd/main.js`. So it differs on every
+  response.
+
+**Why the CSP blocks it.** The CSP is `default-src 'none'` with no
+`script-src`, sent both as the vhost header and as the page's `<meta>`:
+- the inline script needs `'unsafe-inline'`, a hash or a nonce, and a hash
+  can't match a script that changes every time;
+- `main.js` would need `script-src 'self'`, and its iframe and report-back
+  request would need more.
+
+The Snowflake switch works either way.
+
+**What allowing it would take** (Cloudflare docs, read 2026-11-29:
+[bots: JavaScript detections](https://developers.cloudflare.com/bots/reference/javascript-detections/),
+[challenges: JavaScript detections](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections/),
+[Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)):
+- Cloudflare adds a nonce to the scripts it injects by reading the CSP
+  response header. A nonce set only in a `<meta>` tag isn't supported. So
+  Apache would have to make a per-request nonce, e.g. from `mod_unique_id`,
+  which http-public doesn't do.
+- `/cdn-cgi/challenge-platform/` must be allowed (`script-src 'self'`).
+- The browser enforces the header and `<meta>` policies together, and the
+  `<meta>` one blocks all scripts. It would have to change or go, but it
+  is what protects the GitHub Pages copy, which can't send headers.
+- Cloudflare discourages `'unsafe-inline'` as the shortcut.
+
+**Assessment and decision (2026-11-29): not allowed.**
+- **It buys nothing for this page.** The result only feeds Cloudflare's bot
+  rules, and Cloudflare says it "does not indicate whether a visitor is a
+  human or a bot". A static page with no forms or logins has nothing for
+  those rules to protect.
+- **The page's safety rests on running no JavaScript next to Tor's frame.**
+  Allowing it would run third-party fingerprinting code for visitors to a
+  censorship-circumvention page.
+
+**Recommendation** (dashboard not checked): turn off JavaScript detections
+in Cloudflare (Security → Bots; Bot Fight Mode switches it on), for the
+hostname if the plan allows (e.g. a Configuration Rule), otherwise for the
+zone. The other `jas0n.ca` sites on http-public have a strict server-wide
+CSP that very likely blocks it too (unverified). Leaving it on is
+harmless, since it's blocked.
 
 ## Open measurements
 

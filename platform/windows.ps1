@@ -197,16 +197,25 @@ public static extern int sqlite3_close(IntPtr db);
     $now = [DateTimeOffset]::UtcNow
     $us = $now.ToUnixTimeSeconds() * 1000000
     $exp = $now.AddDays(30).ToUnixTimeSeconds() * 1000
+    # Before a restart Firefox has made cookies.sqlite itself: then only the
+    # row is added, leaving its schema and version alone (as seed_consent in
+    # lib/profile.sh).
+    $dbPath = Join-Path $profileDir 'cookies.sqlite'
+    $create = ''
     # sqlite3_open16 would make a UTF-16 database; match Linux/macOS (UTF-8).
-    $sql = @"
+    if (-not (Test-Path -LiteralPath $dbPath)) {
+        $create = @"
 PRAGMA encoding = 'UTF-8';
 PRAGMA user_version = 17;
-CREATE TABLE IF NOT EXISTS moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT NOT NULL DEFAULT '', name TEXT, value TEXT, host TEXT, path TEXT, expiry INTEGER, lastAccessed INTEGER, creationTime INTEGER, isSecure INTEGER, isHttpOnly INTEGER, inBrowserElement INTEGER DEFAULT 0, sameSite INTEGER DEFAULT 0, schemeMap INTEGER DEFAULT 0, isPartitionedAttributeSet INTEGER DEFAULT 0, updateTime INTEGER, CONSTRAINT moz_uniqueid UNIQUE (name, host, path, originAttributes));
+CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT NOT NULL DEFAULT '', name TEXT, value TEXT, host TEXT, path TEXT, expiry INTEGER, lastAccessed INTEGER, creationTime INTEGER, isSecure INTEGER, isHttpOnly INTEGER, inBrowserElement INTEGER DEFAULT 0, sameSite INTEGER DEFAULT 0, schemeMap INTEGER DEFAULT 0, isPartitionedAttributeSet INTEGER DEFAULT 0, updateTime INTEGER, CONSTRAINT moz_uniqueid UNIQUE (name, host, path, originAttributes));
+"@
+    }
+    $sql = $create + @"
 INSERT OR REPLACE INTO moz_cookies (originAttributes, name, value, host, path, expiry, lastAccessed, creationTime, isSecure, isHttpOnly, inBrowserElement, sameSite, schemeMap, isPartitionedAttributeSet, updateTime)
 VALUES ('', 'snowflake-allow', '1', '$($script:BadgeHost)', '/', $exp, $us, $us, 1, 0, 0, 0, 2, 0, $us);
 "@
     $db = [IntPtr]::Zero
-    $rc = [Sfb.WinSqlite]::sqlite3_open16((Join-Path $profileDir 'cookies.sqlite'), [ref]$db)
+    $rc = [Sfb.WinSqlite]::sqlite3_open16($dbPath, [ref]$db)
     if ($rc -ne 0) { Warn "could not create cookies.sqlite (SQLite error $rc); click Enabled once on the page"; return }
     try {
         $err = [IntPtr]::Zero

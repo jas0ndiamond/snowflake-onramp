@@ -179,6 +179,20 @@ try {
     Check 'profile created' { Test-Path -LiteralPath $prof }
     Check 'user.js copied' { (Get-Content -Raw (Join-Path $prof 'user.js')) -match 'termsofuse.bypassNotification' }
     Check 'consent cookie written with winsqlite3' { $b = [IO.File]::ReadAllBytes((Join-Path $prof 'cookies.sqlite')); $s = [Text.Encoding]::ASCII.GetString($b); $s.Contains('snowflake-allow') -and $s.Contains('embed-snowflake.torproject.org') }
+    # Before a restart: Firefox has made cookies.sqlite (here: a newer schema
+    # version, and the page consumed the cookie). Seeding again adds the row
+    # and leaves the version alone. user_version: header bytes 60-63.
+    $sdb = Join-Path $T 'reseed'; New-Item -ItemType Directory -Path $sdb | Out-Null
+    Plat-SeedConsent $sdb 2>$null
+    $h = [IntPtr]::Zero; $e = [IntPtr]::Zero
+    [void][Sfb.WinSqlite]::sqlite3_open16((Join-Path $sdb 'cookies.sqlite'), [ref]$h)
+    [void][Sfb.WinSqlite]::sqlite3_exec($h, [Text.Encoding]::UTF8.GetBytes('PRAGMA user_version = 99; DELETE FROM moz_cookies; VACUUM;' + [char]0), [IntPtr]::Zero, [IntPtr]::Zero, [ref]$e)
+    [void][Sfb.WinSqlite]::sqlite3_close($h)
+    $dbText = { [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $sdb 'cookies.sqlite'))) }
+    $dbVersion = { $b = [IO.File]::ReadAllBytes((Join-Path $sdb 'cookies.sqlite')); ($b[60] -shl 24) -bor ($b[61] -shl 16) -bor ($b[62] -shl 8) -bor $b[63] }
+    Check '  ...(setup: cookie consumed, version 99)' { -not (& $dbText).Contains('snowflake-allow') -and (& $dbVersion) -eq 99 }
+    Plat-SeedConsent $sdb 2>$null
+    Check 'restart: consent seeded again, Firefox''s cookie DB version left alone' { (& $dbText).Contains('snowflake-allow') -and (& $dbVersion) -eq 99 }
     Check 'policies installed into Firefox' { [IO.File]::ReadAllText((Join-Path (Join-Path $core 'distribution') 'policies.json')) -ceq [IO.File]::ReadAllText((Join-Path $Root 'lib\policies.json')) }
     Check 'URL carries defaults' { $r.Out -match [regex]::Escape('url:     https://embed-snowflake.torproject.org/?ratelimit=256k&silent=0&debug=1') }
     Check 'notes page written and named' { $r.Out -match 'notes:   file:///.+/sfb-page/notes\.html' -and (Test-Path -LiteralPath (Join-Path $prof 'sfb-page\notes.html')) }
@@ -236,13 +250,17 @@ try {
     function Read-Answer { if ($script:Answers.Count -gt 0) { $script:Answers.Dequeue() } else { $null } }
     # AskRun: Resolve-Firefox with Mozilla saying 161.0 is current. R is
     # "using VERSION" or "exit N"; Msg is what it printed.
-    function AskRun([string]$cache, [string[]]$answers, [switch]$NoTty, [switch]$Yes, [switch]$Fail, [switch]$Cached) {
+    # -Versions: cached versions to create, with read-only files like a
+    # real install (-Cached is 160.0 alone).
+    function AskRun([string]$cache, [string[]]$answers, [switch]$NoTty, [switch]$Yes, [switch]$Fail, [switch]$Cached, [string[]]$Versions = @()) {
         $script:CacheDir = $cache
         New-Item -ItemType Directory -Force -Path (Join-Path $cache 'firefox') | Out-Null
-        if ($Cached) {
-            $b = Plat-FirefoxBin '160.0'
+        if ($Cached) { $Versions += '160.0' }
+        foreach ($v in $Versions) {
+            $b = Plat-FirefoxBin $v
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $b) | Out-Null
             Set-Content -LiteralPath $b -Value 'stub'
+            (Get-Item -LiteralPath $b).IsReadOnly = $true
         }
         $script:Answers = New-Object System.Collections.Queue
         foreach ($x in $answers) { $script:Answers.Enqueue($x) }
@@ -280,6 +298,21 @@ try {
     Check 'ask: failed upgrade falls back to the cached version' { $a10.R -eq 'using 160.0' }
     $a11 = AskRun (Join-Path $A '11') @('y') -Fail
     Check 'ask: failed first download quits' { $a11.R -eq 'exit 1' -and $a11.Msg -match 'could not download Firefox 161\.0' }
+    # Cache limit: 6 versions, pruned only after a successful download.
+    function Cached([string]$cache) { (@(Get-ChildItem -LiteralPath (Join-Path $cache 'firefox') -Directory | Sort-Object { Compare-VersionKey $_.Name } | ForEach-Object { $_.Name })) -join ' ' }
+    $c1 = AskRun (Join-Path $A 'c1') @() -NoTty -Yes -Versions @('99.0', '155.0', '156.0', '157.0', '158.0', '159.0')
+    Check 'cache: a 7th download removes the oldest' { (Cached (Join-Path $A 'c1')) -eq '155.0 156.0 157.0 158.0 159.0 161.0' }
+    Check '  ...and says so' { $c1.Msg -match 'removing the oldest downloaded Firefox, 99\.0 \(keeping 6\)' }
+    $null = AskRun (Join-Path $A 'c2') @() -NoTty -Yes -Versions @('156.0', '157.0', '158.0', '159.0', '160.0')
+    Check 'cache: a 6th download removes nothing' { (Cached (Join-Path $A 'c2')) -eq '156.0 157.0 158.0 159.0 160.0 161.0' }
+    $null = AskRun (Join-Path $A 'c3') @() -NoTty -Yes -Versions @('150.0', '155.0', '156.0', '157.0', '158.0', '159.0', '160.0')
+    Check 'cache: more than 6 trimmed to the newest 6' { (Cached (Join-Path $A 'c3')) -eq '156.0 157.0 158.0 159.0 160.0 161.0' }
+    $null = AskRun (Join-Path $A 'c4') @('n') -Versions @('155.0', '156.0', '157.0', '158.0', '159.0', '160.0')
+    Check 'cache: declining the download removes nothing' { (Cached (Join-Path $A 'c4')) -eq '155.0 156.0 157.0 158.0 159.0 160.0' }
+    $null = AskRun (Join-Path $A 'c5') @('y') -Fail -Versions @('155.0', '156.0', '157.0', '158.0', '159.0', '160.0')
+    Check 'cache: a failed download removes nothing' { (Cached (Join-Path $A 'c5')) -eq '155.0 156.0 157.0 158.0 159.0 160.0' }
+    $null = AskRun (Join-Path $A 'c6') @() -NoTty -Versions @('150.0', '155.0', '156.0', '157.0', '158.0', '159.0', '160.0', '161.0')
+    Check 'cache: a run with no download removes nothing' { (Cached (Join-Path $A 'c6')) -eq '150.0 155.0 156.0 157.0 158.0 159.0 160.0 161.0' }
     foreach ($f in $savedFns.Keys) { Set-Item "function:$f" $savedFns[$f] }
     $script:CacheDir = $savedCache
 
@@ -424,6 +457,31 @@ try {
     Read-MozLogs $state $log $rules $false 2>$null
     $l2 = [IO.File]::ReadAllText($log)
     Check 'log reader completes it later, redacted' { $l2 -match 'peer <ip4> partial line' }
+    # NAT type meaning on the terminal, as log_pipeline in lib/launch.sh.
+    $nat = { param($types) ($types | ForEach-Object { "2026-01-01 00:00:02.000000 UTC - [Child 1: Main Thread]: I/console log: `"$_`"" }) -join "`n" }
+    $script:LastNat = ''
+    [IO.File]::AppendAllText($mlog, (& $nat @('NAT type: unknown', 'Setting NAT type: restricted', 'NAT type: restricted', 'Setting NAT type: unrestricted')) + "`n")
+    $w = New-Object System.IO.StringWriter; $old = [Console]::Error; [Console]::SetError($w)
+    try { Read-MozLogs $state $log $rules $false } finally { [Console]::SetError($old) }
+    $n = $w.ToString()
+    Check 'NAT unknown is not explained' { $n -notmatch '(?m)^Snowflake: NAT type unknown' }
+    Check 'NAT restricted explained once' { ([regex]::Matches($n, '(?m)^Snowflake: NAT type restricted: normal for home networks')).Count -eq 1 }
+    Check 'NAT unrestricted explained on the change' { $n -match '(?m)^Snowflake: NAT type unrestricted: your Snowflake can help any user' }
+    Check 'NAT meanings not written to the log' { [IO.File]::ReadAllText($log) -notmatch 'Snowflake: NAT type (un)?restricted:' }
+    # The page turning itself off at a reload (Tor's bug) vs. a user switching
+    # it off, as turned_itself_off in lib/launch.sh.
+    $sf = { param($lines) [IO.File]::AppendAllText($mlog, (($lines | ForEach-Object { "2026-01-01 00:00:03.000000 UTC - [Child 1: Main Thread]: I/console log: `"Snowflake: $_`"" }) -join "`n") + "`n") }
+    $script:SawStart = $false; $script:SawReloadOff = $false
+    & $sf @('== snowflake proxy ==', 'Starting snowflake', 'Polling broker..', 'Currently not active.')
+    Read-MozLogs $state $log $rules $false 2>$null
+    Check 'restart: a user switching it off is not a reload' { $script:SawStart -and -not $script:SawReloadOff }
+    & $sf @('== snowflake proxy ==', 'Currently not active.')
+    Read-MozLogs $state $log $rules $false 2>$null
+    Check 'restart: the page reloading and coming back off is noticed' { $script:SawReloadOff }
+    $script:SawStart = $false; $script:SawReloadOff = $false
+    & $sf @('== snowflake proxy ==', 'Currently not active.')
+    Read-MozLogs $state $log $rules $false 2>$null
+    Check 'restart: not before Snowflake has started' { -not $script:SawReloadOff }
 } finally {
     if (Test-Path $RegTest) { Remove-Item -Path $RegTest -Recurse -Force }
     Get-ChildItem -LiteralPath $T -Recurse -Force -File -ErrorAction SilentlyContinue | ForEach-Object { $_.IsReadOnly = $false }

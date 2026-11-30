@@ -20,7 +20,7 @@ check() { local name=$1; shift; if "$@"; then pass "$name"; else fail "$name"; f
 # --- isolated environment ----------------------------------------------------------
 export SFB_CACHE_DIR=$T/cache SFB_DATA_DIR=$T/data SFB_LOG_DIR=$T/logs
 export SFB_RUNTIME_DIR=$T/run SFB_SYSTEM_POLICY=$T/etc/policies.json
-export SFB_WATCHDOG_SECS=5
+export SFB_WATCHDOG_SECS=5 SFB_STOP_POLL_SECS=1
 mkdir -p "$SFB_RUNTIME_DIR" "$T/etc"
 
 STUB_DIR=$SFB_CACHE_DIR/firefox/160.0/firefox
@@ -41,6 +41,30 @@ case ${STUB_MODE:-ok} in
     sleep)
         echo $$ >"$STUB_PIDFILE"
         sleep 30; exit 0 ;;
+    reload|reload-again|useroff)
+        # Counts its starts in STUB_COUNT. "reload": the first start runs,
+        # then the page reloads and comes back off (Tor's bug), like a newer
+        # Firefox that made cookies.sqlite (user_version 99) and consumed the
+        # cookie; later starts record the cookie DB and run, then exit.
+        # "reload-again": every start turns itself off. "useroff": the user
+        # switches it off (no reload banner).
+        n=$(( $(cat "$STUB_COUNT" 2>/dev/null || echo 0) + 1 )); echo "$n" >"$STUB_COUNT"
+        prof=$(sed -n 's/.*--profile \([^ ]*\).*/\1/p' <<<"$*")
+        line() { echo "2026-01-01 00:00:0$n.000000 UTC - [Child 1: Main Thread]: I/console log: \"$1\"" >&2; }
+        if ((n > 1)); then
+            sqlite3 "$prof/cookies.sqlite" "SELECT 'version=' || (SELECT user_version FROM pragma_user_version) || ' rows=' || count(*) FROM moz_cookies WHERE name = 'snowflake-allow' AND value = '1'" >>"$STUB_SEEN"
+        fi
+        line 'Snowflake: == snowflake proxy =='
+        line 'Snowflake: Starting snowflake'
+        if [[ $STUB_MODE == useroff ]]; then
+            sleep 1; line 'Snowflake: Currently not active.'; sleep 3; exit 0
+        fi
+        if ((n == 1)) || [[ $STUB_MODE == reload-again ]]; then
+            sqlite3 "$prof/cookies.sqlite" "PRAGMA user_version = 99; DELETE FROM moz_cookies;"
+            sleep 1; line 'Snowflake: == snowflake proxy =='; line 'Snowflake: Currently not active.'
+            sleep 6; exit 0
+        fi
+        sleep 1; exit 0 ;;
     fail) exit 3 ;;
 esac
 EOF
@@ -188,6 +212,21 @@ check "Firefox failure status is returned" test "$rc" -eq 3
 
 err=$(STUB_MODE=inactive run 2>&1)
 check "watchdog reports missing consent" grep -q "Currently not active" <<<"$err"
+check "  ...and doesn't restart (it never started)" bash -c "! grep -q 'Restarting Firefox' <<<\"\$1\"" _ "$err"
+
+# The page turns itself off at a reload (Tor's bug): Firefox is restarted
+# with consent seeded again.
+RS=$T/restart; mkdir -p "$RS"
+err=$(STUB_MODE=reload STUB_COUNT=$RS/n1 STUB_SEEN=$RS/seen1 run 2>&1); rc=$?
+check "restart: page turned itself off, Firefox started again" test "$(cat "$RS/n1")" = 2
+check "  ...saying why" grep -q 'The Snowflake page reloaded and turned itself off' <<<"$err"
+check "  ...consent seeded again, Firefox's own cookie DB schema left alone" test "$(cat "$RS/seen1")" = 'version=99 rows=1'
+check "  ...then ends normally when Firefox is closed" test "$rc" -eq 0
+check "  ...no temp profile left" test -z "$(ls "$SFB_RUNTIME_DIR")"
+err=$(STUB_MODE=useroff STUB_COUNT=$RS/n2 run 2>&1)
+check "restart: not when the user switched it off" bash -c "test \"\$(cat '$RS/n2')\" = 1 && ! grep -q 'Restarting Firefox' <<<\"\$1\"" _ "$err"
+err=$(STUB_MODE=reload-again STUB_COUNT=$RS/n3 STUB_SEEN=$RS/seen3 run 2>&1)
+check "restart: off again within 10 minutes, only a warning" bash -c "test \"\$(cat '$RS/n3')\" = 2 && grep -q 'less than 10 minutes after the last restart' <<<\"\$1\"" _ "$err"
 
 # SIGTERM: Firefox is stopped and the temp profile removed.
 # Run the script itself in the background (not the run() function, whose
@@ -204,6 +243,20 @@ old=$SFB_LOG_DIR/snowflake-19990101-000000-1.log
 touch -d '30 days ago' "$old"
 STUB_MODE=ok run --log-keep-days 7 >/dev/null 2>&1
 check "logs older than --log-keep-days pruned" test ! -e "$old"
+
+# --- NAT type meaning on the terminal -------------------------------------------------------
+# shellcheck disable=SC2034  # read by log_pipeline in the sourced script
+natlog() { local l="" x; for x in "$@"; do l+="2026-11-30 02:34:43.136489 UTC - [Child 1: Main Thread]: I/console log: \"$x\""$'\n'; done
+    (source "$SCRIPT"; OPT_UNSAFE_LOGGING=0; log_pipeline "$T/nat.log" <<<"${l%$'\n'}" 2>&1 >/dev/null); }
+out=$(natlog 'NAT type: unknown' 'Setting NAT type: restricted' 'NAT type: restricted' 'NAT type: restricted')
+check "NAT unknown isn't explained" bash -c "! grep -q '^Snowflake: NAT type unknown' <<<\"\$1\"" _ "$out"
+check "NAT restricted explained once" test "$(grep -c '^Snowflake: NAT type restricted: normal for home networks' <<<"$out")" -eq 1
+check "  ...after the badge's own line" test "$(grep -n -m1 '^Snowflake: NAT type restricted' <<<"$out" | cut -d: -f1)" -eq 3
+out=$(natlog 'Setting NAT type: restricted' 'Setting NAT type: unrestricted' 'NAT type: unrestricted' 'Setting NAT type: restricted')
+check "NAT explained again on each change" test "$(grep -c '^Snowflake: NAT type ' <<<"$out")" -eq 3
+check "NAT unrestricted explained" grep -q '^Snowflake: NAT type unrestricted: your Snowflake can help any user' <<<"$out"
+check "NAT meanings not written to the log" bash -c "! grep -q '^Snowflake: NAT type' '$T/nat.log'"
+check "NAT meanings identical in bash and PowerShell" bash -c "for t in restricted unrestricted; do m=\$(grep -o \"Snowflake: NAT type \$t: [^\\\"']*\" '$ROOT/lib/launch.sh'); test -n \"\$m\" && grep -qF \"'\$m'\" '$ROOT/lib/launch.ps1' || exit 1; done"
 
 # --- redaction filter ----------------------------------------------------------------------------
 red() { (source "$SCRIPT"; redact_stream <<<"$1"); }
@@ -386,6 +439,18 @@ check "  ...and say how" grep -q -- '--force' <<<"$out"
 check "--force overwrites with new settings" grep -q 'ratelimit=128k&amp;silent=0&amp;debug=0' "$SITE/index.html"
 check "cap text follows ratelimit" grep -q 'at most 128 KiB/s (about 1.0 Mbit/s)' "$SITE/index.html"
 check "no stray temp files in site dir" test "$(ls -A "$SITE")" = index.html
+check "site page: switch on each visit, because of Tor's bug" grep -q "Switch it on each visit:</strong> click the <em>Enabled</em> switch. A bug in Tor's Snowflake page" "$SITE/index.html"
+check "site page: daily refresh says it turns Snowflake off" grep -q 'Because of the same bug, this turns your Snowflake off' "$SITE/index.html"
+check "site page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$SITE/index.html" | tail -1)" = '<h2>Bandwidth'
+check "site page: a rule before every section" test "$(grep -c '^<hr>$' "$SITE/index.html")" = "$(grep -c '<h2>' "$SITE/index.html")"
+check "site page: no separate-Firefox or restart wording" bash -c "! grep -qE 'separate Firefox|restarts Firefox' '$SITE/index.html'"
+check "info page: says Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$iprof/sfb-page/index.html"
+check "info page: no QR marker or link" bash -c "! grep -qE 'qr-link|qr\\.png' '$iprof/sfb-page/index.html'"
+check "info page: separate-Firefox note, no each-visit wording" bash -c "grep -q 'This is a separate Firefox' '$iprof/sfb-page/index.html' && ! grep -q 'Switch it on each visit' '$iprof/sfb-page/index.html'"
+# The same warning, first on every page: the site, the info page and the notes tab.
+warning() { grep -m1 '<p' "$1"; }
+check "site page opens with the network-consent warning" bash -c "warning() { grep -m1 '<p' \"\$1\"; }; warning '$SITE/index.html' | grep -q 'class=\"warning\">Only run Snowflake on a network whose owner agrees'"
+check "info page opens with the same warning" test "$(warning "$iprof/sfb-page/index.html")" = "$(warning "$SITE/index.html")"
 
 # --- operating-notes tab ---------------------------------------------------------------------
 # shellcheck disable=SC2034  # read by render_notes in the sourced script
@@ -400,7 +465,17 @@ check "uncapped notes have no ceilings table" bash -c "! grep -q '<table>' '$T/n
 notes firefox 10k "$T/notes-10k.html"
 check "notes ceilings follow the cap" grep -q '<td>0.9 GB</td>' "$T/notes-10k.html"
 check "no template markers in any notes variant" bash -c "! grep -qE '@@|<!--(BEGIN|END)' '$T'/notes-*.html"
-check "notes page has no scripts or remote content" bash -c "! grep -qiE '<script|src=|https?://' '$T/notes-default.html'"
+# Addresses may appear as text; nothing may load or link (the policy blocks
+# every site but the badge, so a link would open a "blocked" page).
+check "notes page has no scripts, remote content or links" bash -c "! grep -qiE '<script|<link|src=|href=|url\\(' '$T'/notes-*.html"
+check "notes page opens with the same warning as the site" test "$(warning "$T/notes-default.html")" = "$(warning "$SITE/index.html")"
+check "notes page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$T/notes-default.html" | tail -1)" = '<h2>Bandwidth'
+check "notes page: a rule before every section" test "$(grep -c '^<hr>$' "$T/notes-default.html")" = "$(grep -c '<h2>' "$T/notes-default.html")"
+check "NAT explanations identical on the notes tab and the site page" test "$(grep '<li><strong>\(unknown\|restricted\|unrestricted\):' "$T/notes-default.html")" = "$(grep '<li><strong>\(unknown\|restricted\|unrestricted\):' "$SITE/index.html")"
+check "notes page: Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$T/notes-default.html"
+check "notes page explains all three NAT types" bash -c "for t in unknown restricted unrestricted; do grep -q \"<li><strong>\$t:</strong>\" '$T/notes-default.html' || exit 1; done"
+check "extension notes: NAT recheck without the daily refresh" bash -c "grep -q 'checked each time Snowflake starts, every' '$T/notes-ext.html' && ! grep -q 'including the daily refresh' '$T/notes-ext.html'"
+check "notes page says it's a separate Firefox" bash -c "grep -q 'This is a separate Firefox' '$T/notes-default.html' && grep -q 'This is a separate Firefox' '$T/notes-ext.html'"
 check "Windows wrapper clears PSModulePath for Windows PowerShell" grep -q 'set "PSModulePath="' "$ROOT/start-windows.cmd"
 check "Windows wrapper refuses to run from inside a zip" grep -q 'if not exist "%~dp0lib\\common.ps1" goto notextracted' "$ROOT/start-windows.cmd"
 check "Windows wrapper runs bin\\snowflake.ps1" grep -qF -- '-File "%~dp0bin\snowflake.ps1" %*' "$ROOT/start-windows.cmd"
@@ -408,6 +483,24 @@ check "Windows wrapper runs bin\\snowflake.ps1" grep -qF -- '-File "%~dp0bin\sno
 check "macOS wrapper runs bin/snowflake.sh" grep -qF './bin/snowflake.sh "$@"' "$ROOT/start-macos.command"
 # shellcheck disable=SC2016  # literal text in the wrappers
 check "Linux wrapper runs bin/snowflake.sh" grep -qF '"$here/bin/snowflake.sh" "$@"' "$ROOT/start-linux.sh"
+# The Linux wrapper's closing pause: only in a window opened to run it, not
+# when typed in a shell. script(1) gives it a terminal; a stub stands in for
+# bin/snowflake.sh. "bash -c '...; exit'" keeps bash as the parent.
+if command -v script >/dev/null 2>&1; then
+    WR=$T/wrapper; mkdir -p "$WR/bin"; cp "$ROOT/start-linux.sh" "$WR/"
+    printf '#!/bin/sh\necho "stub ran: $*"\nexit 3\n' >"$WR/bin/snowflake.sh"; chmod +x "$WR/bin/snowflake.sh"
+    wrap() { printf '\n' | script -qec "$1" /dev/null 2>&1; }
+    out=$(wrap "bash -c '\"$WR/start-linux.sh\" --help; exit \$?'"); rc=$?
+    check "Linux wrapper typed in a shell: no pause" bash -c "grep -q 'stub ran: --help' <<<\"\$1\" && ! grep -q 'Press Enter' <<<\"\$1\"" _ "$out"
+    check "  ...exit status passed on" test "$rc" -eq 3
+    out=$(wrap "\"$WR/start-linux.sh\" --help"); rc=$?
+    check "Linux wrapper in a window opened for it: pauses" grep -q 'Press Enter to close this window' <<<"$out"
+    check "  ...exit status passed on" test "$rc" -eq 3
+    out=$(wrap "bash -c 'SFB_IN_TERMINAL=1 \"$WR/start-linux.sh\"; exit \$?'")
+    check "Linux wrapper reopened in a terminal: pauses" grep -q 'Press Enter to close this window' <<<"$out"
+else
+    printf 'skip Linux wrapper pause checks (script not installed)\n'
+fi
 MISS=$T/missing-part; mkdir -p "$MISS"; cp -R "$ROOT/bin" "$ROOT/lib" "$ROOT/platform" "$MISS/"; rm "$MISS/lib/cache.sh"
 out=$("$MISS/bin/snowflake.sh" --help 2>&1); rc=$?
 check "a missing lib file is named, not a bash error" bash -c "test $rc -eq 1 && grep -qx 'Snowflake: ERROR: lib/cache.sh is missing. Download the whole Snowflake folder again.' <<<\"\$1\"" _ "$out"
@@ -461,6 +554,7 @@ waitopen
 check "opens the default browser (Chrome) with the badge URL" grep -qx 'google-chrome https://embed-snowflake.torproject.org/?ratelimit=256k&silent=0&debug=1' "$T/opened"
 check "tells the user to click Enabled" grep -q 'Click the "Enabled" switch' <<<"$out"
 check "explains the daily reload" grep -q 'reloads itself every 24 hours' <<<"$out"
+check "  ...and that it turns Snowflake off, pointing to --firefox" bash -c "grep -q 'that turns it off' <<<\"\$1\" && grep -q 'use --firefox' <<<\"\$1\"" _ "$out"
 
 rm -f "$T/opened"; bmode --browser firefox --ratelimit 64k --no-debug >/dev/null 2>&1; waitopen
 check "--browser picks Firefox and passes settings" grep -qx 'firefox https://embed-snowflake.torproject.org/?ratelimit=64k&silent=0&debug=0' "$T/opened"
@@ -578,6 +672,34 @@ check "ask: failed first download quits" bash -c "grep -qx 'exit 1' <<<\"\$1\" &
 withcache "$A/12"; mkdir -p "$A/12/firefox/161.0/firefox"; cp "$A/12/firefox/160.0/firefox/firefox" "$A/12/firefox/161.0/firefox/"
 out=$(askrun "$A/12" '')
 check "ask: nothing asked when the latest is cached" bash -c "grep -qx 'using 161.0' <<<\"\$1\" && ! grep -q '\[y/n\]' <<<\"\$1\"" _ "$out"
+# Cache limit: 6 versions, pruned only after a successful download.
+# versions DIR V... - DIR's cache holds these read-only Firefox versions.
+versions() { local d=$1 v; shift; for v in "$@"; do
+    mkdir -p "$d/firefox/$v/firefox"; printf '#!/bin/sh\n' >"$d/firefox/$v/firefox/firefox"
+    chmod 755 "$d/firefox/$v/firefox/firefox"; chmod -R a-w "$d/firefox/$v"; done; }
+cached() { (cd "$1/firefox" && ls -d -- */ 2>/dev/null | tr -d / | sort -V | tr '\n' ' '); }
+versions "$A/c1" 99.0 155.0 156.0 157.0 158.0 159.0; mkdir -p "$A/c1/xpi"; : >"$A/c1/xpi/keep.xpi"
+out=$(askrun "$A/c1" '' SET_YES=1)
+check "cache: a 7th download removes the oldest" test "$(cached "$A/c1")" = '155.0 156.0 157.0 158.0 159.0 161.0 '
+check "  ...oldest by version, not by name (99.0 < 155.0)" test ! -e "$A/c1/firefox/99.0"
+check "  ...and says so" grep -q 'removing the oldest downloaded Firefox, 99.0 (keeping 6)' <<<"$out"
+check "  ...leaving the extension cache alone" test -e "$A/c1/xpi/keep.xpi"
+versions "$A/c2" 156.0 157.0 158.0 159.0 160.0
+askrun "$A/c2" '' SET_YES=1 >/dev/null
+check "cache: a 6th download removes nothing" test "$(cached "$A/c2")" = '156.0 157.0 158.0 159.0 160.0 161.0 '
+versions "$A/c3" 150.0 155.0 156.0 157.0 158.0 159.0 160.0
+askrun "$A/c3" '' SET_YES=1 >/dev/null
+check "cache: more than 6 (from before the limit) trimmed to the newest 6" test "$(cached "$A/c3")" = '156.0 157.0 158.0 159.0 160.0 161.0 '
+versions "$A/c4" 155.0 156.0 157.0 158.0 159.0 160.0
+askrun "$A/c4" 'n\n' SFB_ASSUME_TTY=1 >/dev/null
+check "cache: declining the download removes nothing" test "$(cached "$A/c4")" = '155.0 156.0 157.0 158.0 159.0 160.0 '
+versions "$A/c5" 155.0 156.0 157.0 158.0 159.0 160.0
+askrun "$A/c5" 'y\n' SFB_ASSUME_TTY=1 STUB_INSTALL_FAILS=1 >/dev/null
+check "cache: a failed download removes nothing" test "$(cached "$A/c5")" = '155.0 156.0 157.0 158.0 159.0 160.0 '
+versions "$A/c6" 150.0 155.0 156.0 157.0 158.0 159.0 160.0 161.0
+askrun "$A/c6" '' >/dev/null
+check "cache: a run with no download removes nothing" test "$(cached "$A/c6")" = '150.0 155.0 156.0 157.0 158.0 159.0 160.0 161.0 '
+chmod -R u+w "$A"
 check "-q accepted with --firefox" bash -c "source '$SCRIPT'; parse_args --firefox -q && ((OPT_ASSUME_YES))"
 check "--quiet accepted with --extension" bash -c "source '$SCRIPT'; parse_args --extension --quiet && ((OPT_ASSUME_YES))"
 check "-q rejected without --firefox/--extension" bash -c "! (source '$SCRIPT'; parse_args -q) 2>/dev/null"
@@ -670,7 +792,11 @@ if command -v qrencode >/dev/null 2>&1; then
     check "dist: build succeeds" test "$rc" -eq 0
     check "dist: only index.html and QR codes written" test "$(ls -A "$T/dist" | tr '\n' ' ')" = 'index.html qr.png qr.svg '
     "$SCRIPT" --generate-site "$T/dist-ref" --no-debug >/dev/null 2>&1
-    check "dist: page equals --generate-site --no-debug" cmp -s "$T/dist-ref/index.html" "$T/dist/index.html"
+    check "dist: page is --generate-site --no-debug, plus the QR link" test "$(diff "$T/dist-ref/index.html" "$T/dist/index.html" | grep -c '^[<>]')" -eq 2
+    check "dist: page links qr.png for download" grep -qF '<a href="qr.png" download="snowflake-qr.png">' "$T/dist/index.html"
+    check "  ...in place of the template's marker" bash -c "grep -q '<!--qr-link' '$T/dist-ref/index.html' && ! grep -q '<!--qr-link' '$T/dist/index.html'"
+    check "  ...and the linked file is there" test -s "$T/dist/qr.png"
+    check "plain --generate-site has no QR link (it writes no qr.png)" bash -c "! grep -q 'href=\"qr.png\"' '$T/dist-ref/index.html'"
     check "dist: files world-readable" test "$(stat -c %a "$T/dist/index.html" "$T/dist/qr.svg" "$T/dist/qr.png" | sort -u)" = 644
     check "dist: qr.svg is SVG" grep -q '<svg' "$T/dist/qr.svg"
     check "dist: trailing slash added" grep -q 'QR code: https://user.example.io/proj/$' <<<"$out"
@@ -696,12 +822,13 @@ if command -v qrencode >/dev/null 2>&1; then
         = '-rw-r--r-- 0/0 index.html;-rw-r--r-- 0/0 qr.png;-rw-r--r-- 0/0 qr.svg;'
     mkdir -p "$AR/x"; tar -xzf "$AR/site.tar.gz" -C "$AR/x"
     check "archive: tar page equals the directory build" cmp -s "$AR/x/index.html" "$T/dist/index.html"
+check "archive: page in the tarball has the QR link" grep -qF 'href="qr.png"' "$AR/x/index.html"
     check "archive: unpack command printed" grep -q "tar -xzf $AR/site.tar.gz -C DOCROOT" <<<"$out"
     check "archive: temp dir removed" test -z "$(ls -A "$AR/tmp")"
     check "archive: dist/ untouched" test "$(ls -lA "$ROOT/dist" 2>&1)" = "$dist_before"
     check "archive: archive is world-readable" test "$(stat -c %a "$AR/site.tar.gz")" = 644
     "$DIST" --url https://user.example.io/ --archive "$AR/site.tgz" >/dev/null 2>&1
-    check "archive: .tgz accepted" tar -tzf "$AR/site.tgz"
+    check "archive: .tgz accepted" bash -c "tar -tzf '$AR/site.tgz' >/dev/null"
     if command -v zip >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
         "$DIST" --url https://user.example.io/ --archive "$AR/site.zip" >/dev/null 2>&1
         check "archive: zip holds just the three files" \

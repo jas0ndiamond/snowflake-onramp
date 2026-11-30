@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tools/create_site_dist.sh - builds the deployable static site: index.html
 # (rendered by "snowflake.sh --generate-site", so the page has one source)
-# plus a QR code of the site's URL, for posters and handouts, and
-# optionally an Apache vhost for serving it yourself.
+# plus a QR code of the site's URL, for posters and handouts (the page links
+# qr.png for download), and optionally an Apache vhost for serving it.
 #
 # Usage: tools/create_site_dist.sh --url URL [--out DIR | --archive FILE]
 #                  [PAGE OPTIONS] [--apache-vhost FILE [VHOST OPTIONS]]
@@ -38,6 +38,9 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly ROOT
 readonly URL_RE='^https://([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?)(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$'
 readonly SERVER_PATH_RE='^/[A-Za-z0-9._/-]+$'
+# The line in the site page (page/index.html.in) replaced by the QR link.
+readonly QR_MARKER='<!--qr-link: tools/create_site_dist.sh puts the QR code download link here-->'
+readonly QR_LINK='<p class="muted share">Share this page: <a href="qr.png" download="snowflake-qr.png">download a QR code of its address (PNG)</a>, for a poster or a message.</p>'
 
 die() { printf 'create_site_dist: ERROR: %s\n' "$*" >&2; exit 1; }
 say() { printf 'create_site_dist: %s\n' "$*" >&2; }
@@ -144,6 +147,21 @@ qr_write() {
 }
 qr_write SVG qr.svg --svg-path
 qr_write PNG qr.png -s 10
+
+# add_qr_link - replaces the template's marker line with the link to qr.png,
+# written atomically. Exactly one marker, or the template changed.
+add_qr_link() {
+    local page=$out/index.html tmp n
+    n=$(grep -cxF -- "$QR_MARKER" "$page") || n=0
+    [[ $n == 1 ]] || die "page/index.html.in should have exactly one QR link marker (found $n)"
+    tmp=$(mktemp "$out/.index.html.XXXXXXXX") || die "could not write to $out"
+    if ! { awk -v m="$QR_MARKER" -v l="$QR_LINK" '$0 == m { print l; next } { print }' "$page" >"$tmp" \
+            && chmod 644 "$tmp" && mv -f -- "$tmp" "$page"; }; then
+        rm -f -- "$tmp"
+        die "could not add the QR link to $page"
+    fi
+}
+add_qr_link
 
 # write_vhost - fills the template; every value was validated above, so
 # none contains a quote or other character special to Apache.

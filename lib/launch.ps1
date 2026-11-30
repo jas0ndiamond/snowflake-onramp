@@ -30,7 +30,7 @@ function Remove-OldLogs {
 function Read-MozLogs($state, [string]$log, $rules, [bool]$final) {
     foreach ($f in Get-ChildItem -LiteralPath $script:ProfileDir -Filter 'moz*.moz_log' -File -ErrorAction SilentlyContinue) {
         $key = $f.FullName
-        if (-not $state.ContainsKey($key)) { $state[$key] = @{ Pos = [long]0; Rest = '' } }
+        if (-not $state.ContainsKey($key)) { $state[$key] = @{ Pos = [long]0; Rest = ''; Prev = '' } }
         $s = $state[$key]
         try {
             $fs = [IO.File]::Open($key, 'Open', 'Read', 'ReadWrite, Delete')
@@ -60,12 +60,35 @@ function Read-MozLogs($state, [string]$log, $rules, [bool]$final) {
             if ($line -match 'Snowflake:|NAT type') {
                 if ($line -match '^\S+ (\d\d:\d\d:\d\d)\.\d+ UTC - .*?console log: "(.*)"\s*$') { $show = "$($Matches[1]) $($Matches[2])" } else { $show = $line }
                 [Console]::Error.WriteLine($show)
+                if ($line -match 'NAT type: (\w+)') { Write-NatMeaning $Matches[1] }
             }
             if ($line -match 'Snowflake: Starting snowflake') { $script:SawStart = $true }
-            if ($line -match 'Snowflake: Currently not active') { $script:SawInactive = $true }
+            if ($line -match 'Snowflake: Currently not active') {
+                $script:SawInactive = $true
+                # The page reloaded and came back off (Tor's badge forgets
+                # consent on every load): "== snowflake proxy ==" straight
+                # before it, after a start. A user switching it off logs no
+                # banner. As turned_itself_off in lib/launch.sh.
+                if ($script:SawStart -and $s.Prev -match 'Snowflake: == snowflake proxy ==') { $script:SawReloadOff = $true }
+            }
+            if ($line -match 'Snowflake: ') { $s.Prev = $line }
         }
         if ($out.Count -gt 0) { [IO.File]::AppendAllText($log, (($out -join "`n") + "`n"), $script:Utf8NoBom) }
     }
+}
+
+# Write-NatMeaning TYPE - one line saying what a restricted or unrestricted
+# NAT type means, once per change; "unknown" (before the check finishes) is
+# not explained. Same text as log_pipeline in lib/launch.sh.
+$script:LastNat = ''
+function Write-NatMeaning([string]$type) {
+    $meaning = @{
+        restricted   = 'Snowflake: NAT type restricted: normal for home networks. Tor only sends you users whose own network is open, so long gaps with nobody connected are expected.'
+        unrestricted = 'Snowflake: NAT type unrestricted: your Snowflake can help any user, including those on the strictest networks, and up to 2 at once.'
+    }
+    if (-not $meaning.ContainsKey($type) -or $type -ceq $script:LastNat) { return }
+    $script:LastNat = $type
+    [Console]::Error.WriteLine($meaning[$type])
 }
 
 function Invoke-FirefoxMode {
@@ -117,28 +140,54 @@ function Invoke-FirefoxMode {
         Say "Keep the computer awake: sleep or hibernation stops it, and it doesn't restart by itself."
         Say 'Firefox opens a notes tab with the bandwidth figures and how to keep it running.'
         $rules = Get-RedactRules
-        $script:SawStart = $false; $script:SawInactive = $false
         # --extension has no page URL: the extension opens its own tab.
         $urls = @($notes)
         if ($url) { $urls += $url }
-        $script:FfProc = Plat-LaunchFirefox $urls
-        $state = @{}
-        $started = Get-Date
-        $warned = $false
-        while (-not $script:FfProc.HasExited) {
-            Start-Sleep -Milliseconds 500
-            Plat-TrackProcesses
-            Read-MozLogs $state $log $rules $false
-            if (-not $warned) {
-                if ($script:SawStart) { $warned = $true }
-                elseif ($script:SawInactive) {
-                    Warn "the page says 'Currently not active': consent was not picked up. Click the Enabled switch on the page, and see doc/MANUAL.md (Troubleshooting)."
-                    $warned = $true
-                } elseif (((Get-Date) - $started).TotalSeconds -ge $script:WatchdogSecs) {
-                    Warn "no 'Starting snowflake' after $($script:WatchdogSecs)s. Check the window and the log; see doc/MANUAL.md (Troubleshooting)."
-                    $warned = $true
+        # Started again when the page turns itself off (page modes only; the
+        # extension keeps its consent), at most once per RestartMinSecs.
+        $notBefore = [DateTime]::MinValue
+        while ($true) {
+            $script:SawStart = $false; $script:SawInactive = $false; $script:SawReloadOff = $false
+            $script:FfProc = Plat-LaunchFirefox $urls
+            $state = @{}
+            $started = Get-Date
+            $warned = $false
+            $restart = $false
+            while (-not $script:FfProc.HasExited) {
+                Start-Sleep -Milliseconds 500
+                Plat-TrackProcesses
+                Read-MozLogs $state $log $rules $false
+                if (-not $warned) {
+                    if ($script:SawStart) { $warned = $true }
+                    elseif ($script:SawInactive) {
+                        Warn "the page says 'Currently not active': consent was not picked up. Click the Enabled switch on the page, and see doc/MANUAL.md (Troubleshooting)."
+                        $warned = $true
+                    } elseif (((Get-Date) - $started).TotalSeconds -ge $script:WatchdogSecs) {
+                        Warn "no 'Starting snowflake' after $($script:WatchdogSecs)s. Check the window and the log; see doc/MANUAL.md (Troubleshooting)."
+                        $warned = $true
+                    }
+                }
+                if ($script:SawReloadOff -and $script:Opt.Mode -ne 'extension') {
+                    $script:SawReloadOff = $false
+                    if ((Get-Date) -lt $notBefore) {
+                        Warn "Snowflake turned itself off again less than $([int]($script:RestartMinSecs / 60)) minutes after the last restart, so it isn't restarted again. Click the Enabled switch on the page, or close Firefox and start Snowflake again."
+                    } else {
+                        Say "The Snowflake page reloaded and turned itself off (a bug in Tor's page: it forgets the Enabled switch). Restarting Firefox to turn it back on."
+                        $restart = $true
+                        break
+                    }
                 }
             }
+            if (-not $restart) { break }
+            Plat-StopFirefox
+            Read-MozLogs $state $log $rules $true
+            # The next Firefox writes log files of the same names; start them
+            # afresh (they hold unredacted SDP anyway).
+            Get-ChildItem -LiteralPath $script:ProfileDir -Filter 'moz*.moz_log' -File -ErrorAction SilentlyContinue |
+                ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch { } }
+            $notBefore = (Get-Date).AddSeconds($script:RestartMinSecs)
+            Plat-SeedConsent $script:ProfileDir
+            Say 'starting Firefox again'
         }
         $rc = $script:FfProc.ExitCode
         Plat-StopFirefox

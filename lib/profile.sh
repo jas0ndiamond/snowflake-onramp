@@ -80,15 +80,22 @@ write_prefs() {
 # The badge only runs once localStorage["snowflake-allow"] == "1". It
 # upgrades a legacy cookie snowflake-allow=1 into that entry on load
 # (init-badge.js), so seeding the cookie gives consent without a click.
+# Also run again before a restart (stop_monitor in lib/launch.sh): Firefox
+# has then made cookies.sqlite itself, so only the row is added and its
+# schema and version are left alone (doc/FINDINGS.md, "Seeding the cookie",
+# case 1: a Firefox-created DB, then the row).
 seed_consent() {
-    local db=$PROFILE_DIR/cookies.sqlite now_us exp_ms
+    local db=$PROFILE_DIR/cookies.sqlite now_us exp_ms create=""
     now_us=$(($(date +%s) * 1000000))
     # Expiry in ms (Firefox's current unit); if read as seconds it is still
     # far in the future, so either interpretation keeps the cookie valid.
     exp_ms=$((($(date +%s) + 30 * 86400) * 1000))
-    sqlite3 "$db" <<SQL
-PRAGMA user_version = ${COOKIE_SCHEMA_VERSION};
-CREATE TABLE IF NOT EXISTS moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT NOT NULL DEFAULT '', name TEXT, value TEXT, host TEXT, path TEXT, expiry INTEGER, lastAccessed INTEGER, creationTime INTEGER, isSecure INTEGER, isHttpOnly INTEGER, inBrowserElement INTEGER DEFAULT 0, sameSite INTEGER DEFAULT 0, schemeMap INTEGER DEFAULT 0, isPartitionedAttributeSet INTEGER DEFAULT 0, updateTime INTEGER, CONSTRAINT moz_uniqueid UNIQUE (name, host, path, originAttributes));
+    [[ -e $db ]] || create="PRAGMA user_version = ${COOKIE_SCHEMA_VERSION};
+CREATE TABLE moz_cookies (id INTEGER PRIMARY KEY, originAttributes TEXT NOT NULL DEFAULT '', name TEXT, value TEXT, host TEXT, path TEXT, expiry INTEGER, lastAccessed INTEGER, creationTime INTEGER, isSecure INTEGER, isHttpOnly INTEGER, inBrowserElement INTEGER DEFAULT 0, sameSite INTEGER DEFAULT 0, schemeMap INTEGER DEFAULT 0, isPartitionedAttributeSet INTEGER DEFAULT 0, updateTime INTEGER, CONSTRAINT moz_uniqueid UNIQUE (name, host, path, originAttributes));"
+    # A new profile: failing ends the run, as before. A restart: Snowflake
+    # would stay off, so say so and let Firefox start anyway.
+    sqlite3 "$db" <<SQL || { [[ -z $create ]] || die "could not write the consent cookie to $db"; warn "could not write the consent cookie; click Enabled on the page"; return 0; }
+${create}
 INSERT OR REPLACE INTO moz_cookies (originAttributes, name, value, host, path, expiry, lastAccessed, creationTime, isSecure, isHttpOnly, inBrowserElement, sameSite, schemeMap, isPartitionedAttributeSet, updateTime)
 VALUES ('', 'snowflake-allow', '1', '${BADGE_HOST}', '/', ${exp_ms}, ${now_us}, ${now_us}, 1, 0, 0, 0, 2, 0, ${now_us});
 SQL

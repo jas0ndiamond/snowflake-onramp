@@ -1,4 +1,4 @@
-# Snowflake Onramp
+# snowflake-onramp
 
 Help people in countries that censor the internet reach the Tor network,
 using your browser and a little of your bandwidth. This runs Tor's
@@ -15,9 +15,11 @@ Windows.
    |---|---|---|
    | `start-windows.cmd` | `start-macos.command`¹ | `start-linux.sh`² |
 
-3. Your browser opens the Snowflake page. Click the **Enabled** switch once.
+3. Your browser opens the Snowflake page. Click the **Enabled** switch.
    (A browser you haven't used before may first show its own welcome
-   screen; finish or close that, then click **Enabled**.)
+   screen; finish or close that, then click **Enabled**.) A bug in Tor's
+   page makes it forget this whenever the page loads, so click it again
+   after each reload (see Daily refresh below).
 4. Keep that tab open, in its own window. Closing it stops your Snowflake.
 5. **Keep the computer awake.** Sleep, hibernation or shutting down stops
    your Snowflake, and it doesn't start again by itself. To keep helping, set
@@ -39,7 +41,10 @@ changed.
   connection, use a lower cap (`--ratelimit 128k`).
 - **One person at a time** is helped through your connection.
 - **Daily refresh:** the page reloads itself every 24 hours to get updates
-  from the Tor Project. Anyone connected at that moment pauses for about
+  from the Tor Project, and because of that bug it comes back **off**. In
+  your own browser, check the switch daily and turn it on again. With
+  `--firefox` (below), the launcher notices and restarts its Firefox to
+  turn it back on. Anyone connected at that moment pauses for about
   20 seconds and carries on through another Snowflake. Closing the tab has
   the same effect.
 - **What's shared:** your internet connection, not your files or browsing.
@@ -70,7 +75,8 @@ network someone else manages without their permission.
 
 ## Documentation
 
-All documentation other than this README is in [`doc/`](doc/):
+[QUICKSTART.md](QUICKSTART.md) has the commands for each way to run
+Snowflake. All other documentation is in [`doc/`](doc/):
 
 - [doc/MANUAL.md](doc/MANUAL.md): every mode and option, per-system
   requirements, where files are kept, how Firefox is verified, logs, the

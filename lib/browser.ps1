@@ -56,12 +56,14 @@ function Invoke-BrowserMode {
     }
     try { Plat-OpenBrowser $b $url } catch { Die "could not open $($b.Name). Open this address in a browser yourself: $url" }
     Say ''
-    Say '- Click the "Enabled" switch on the page once to start helping.'
+    Say '- Click the "Enabled" switch on the page to start helping. A bug in Tor''s page makes'
+    Say '  it forget this whenever the page loads: switch it on again after each reload.'
     Say '- Keep that tab open, in its own window, not minimised. Closing it stops your Snowflake.'
     Say '- Keep the computer awake. Sleep, hibernation or shutting down stops your Snowflake,'
     Say "  and it doesn't start again by itself: open the page again afterwards."
     if ($script:Opt.Ratelimit -ceq 'off') { Warn 'no bandwidth cap (--ratelimit off).' } else { Say "- Bandwidth: $(Get-CapText)" }
-    Say '- The page reloads itself every 24 hours to get updates. If someone is connected'
-    Say '  then, they are dropped for about 20 seconds and carry on through another Snowflake.'
+    Say '- The page reloads itself every 24 hours to get updates, and that turns it off (the'
+    Say '  same bug): check the switch daily and turn it on again. For a Snowflake that turns'
+    Say '  itself back on, use --firefox.'
     Say 'You can close this window now; the browser keeps running Snowflake.'
 }

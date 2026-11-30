@@ -27,7 +27,7 @@ Where it runs:
                        server so visitors can run a Snowflake. Opens nothing.
     --force            Overwrite an existing DIR\index.html.
 
-Downloaded Firefox versions (kept for --firefox and --extension):
+Downloaded Firefox versions (up to 6 kept, for --firefox and --extension):
   --cache              List them (same as --cache --ls).
     --ls, -ls          List them, with their sizes.
     --rm VERSION       Remove one, e.g. --rm 160.0.

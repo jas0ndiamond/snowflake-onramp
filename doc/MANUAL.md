@@ -1,6 +1,6 @@
 # Manual
 
-How to use Snowflake Onramp on Linux, macOS and Windows, what each
+How to use snowflake-onramp on Linux, macOS and Windows, what each
 mode does, and the assessments behind it. The evidence (source references,
 test dates) is in [doc/FINDINGS.md](FINDINGS.md); this manual links there
 rather than repeating it.
@@ -171,8 +171,11 @@ on it when loading it.
      - With no terminal to ask in (input redirected), it doesn't ask: it
        runs the cached version if there is one, otherwise quits and points
        to `-q`.
-   - The current and previous versions are kept. If the version check or
-     download fails, the newest cached version is used with a warning.
+   - Up to 6 versions are kept. After a download succeeds and there are
+     more than 6, the oldest (by version number) are removed, with a
+     message. Nothing is removed when no download happens, or when it is
+     declined or fails. If the version check or download fails, the newest
+     cached version is used with a warning.
    - Edits to `lib/policies.json` are copied into the cached install on the
      next run.
 3. **Extension** (`--extension` only). Asks addons.mozilla.org for the latest
@@ -228,7 +231,8 @@ figures, generated from `page/notes.html.in`:
   `--ratelimit off` and `--extension` say there is no cap instead.
 - **Keeping it running:** keep the window open, and keep the computer awake
   (sleep and hibernation stop it, and it doesn't restart by itself). The
-  page modes also explain the 24-hour reload.
+  page modes also explain the 24-hour reload, and that the launcher
+  restarts Firefox after it (see [The badge page](#the-badge-page)).
 - What is shared, the Firefox version, and where the redacted log is.
 
 It has no scripts and loads nothing remote. The policy's WebsiteFilter
@@ -341,6 +345,10 @@ handouts.
 - Debug is **off** unless `--debug` is given (a public page shouldn't fill
   visitors' consoles). `--ratelimit`, `--allow-uncapped` and `--silent`
   work as in `snowflake.sh`.
+- The page gets a "Share this page" link under the Snowflake switch that
+  downloads `qr.png` (as `snowflake-qr.png`). The template has a marker line
+  there that this script replaces, so a page from plain `--generate-site`,
+  which writes no QR code, has no link.
 - Rebuilding replaces those three files and leaves anything else in `DIR`.
 - `--archive FILE` writes the three files into one archive instead of a
   directory, to copy to a server or hand to someone. The name picks the
@@ -508,8 +516,27 @@ page itself, so it works in any browser, including your own. Details:
   are the better record; "up" is actually received and "down" sent.
 - **Daily reload:** the page reloads itself every 24 h. That drops the
   connected user, who stalls for about 20 s and then carries on through
-  another proxy; the proxy restarts by itself. This is left on so the page
-  picks up Tor's fixes. See [FINDINGS → Page reload](FINDINGS.md#page-reload).
+  another proxy. This is left on so the page picks up Tor's fixes.
+  See [FINDINGS → Page reload](FINDINGS.md#page-reload).
+- **Every load turns it off** (a bug in Tor's page since 2025-01: its
+  storage self-test deletes the stored consent; see
+  [FINDINGS](FINDINGS.md#the-badge-forgets-consent-on-every-load)):
+  - **Your own browser and the static site:** visitors click **Enabled** on
+    every visit, and again after the daily reload. The pages and the
+    launcher's messages say so.
+  - **`--firefox`** (and `--info-page`): the launcher watches the log. When
+    the page reloads and comes back off after having started (the reload
+    logs `== snowflake proxy ==` and then `Currently not active.`), it
+    stops Firefox, seeds consent again into the profile's own cookie
+    database (adding the row only, so Firefox's schema is left alone) and
+    starts Firefox again, with a message in the terminal. The window closes
+    and reopens about once a day.
+  - Switching it off yourself is left alone: that logs `Currently not
+    active.` without the reload banner.
+  - At most one restart per 10 minutes. If it turns itself off again sooner,
+    the launcher only warns, so something that keeps reloading the page
+    can't restart Firefox over and over.
+  - **`--extension`** isn't affected: the extension keeps its consent.
 - **Closing with a user connected:** the URL has `silent=0`, so Firefox may
   ask "leave page?". It only asks if you have clicked inside the page.
   Answering **Leave** closes it.
@@ -726,6 +753,8 @@ Canada and the EU/UK.
 | `Group Policy for Firefox overrides this launcher's` (Windows) / `managed Firefox policies override` (macOS) | An administrator's Firefox policy sets one of the same policies. Use your own browser instead, or ask the administrator. |
 | `verification FAILED` | Bad download, or a signature not made by Mozilla's pinned key. The download is discarded. Retry later. Don't bypass this. |
 | Watchdog: `Currently not active` | Consent wasn't picked up: Tor changed the page, or Firefox changed its cookie storage. Click the **Enabled** switch on the page for this run. Record it in FINDINGS (Consent). |
+| `The Snowflake page reloaded and turned itself off ... Restarting Firefox` | Expected about once a day with `--firefox`: Tor's page forgets its consent at its daily reload, and the launcher restarts Firefox to turn it back on. See [The badge page](#the-badge-page). |
+| `Snowflake turned itself off again less than 10 minutes after the last restart` | Something reloaded the page soon after a restart (you, or Tor's page). Click **Enabled**, or close Firefox and start Snowflake again. |
 | Watchdog: no `Starting snowflake` | Look in the log for `Could not connect to bridge` (relay unreachable, or a proxy problem) or a blocked page (WebsiteFilter, if Tor moved the badge URL). |
 | `exceeded INCOMING_BUFFER_LIMIT` | Only possible once Tor deploys badge 0.10.2 or later (the page is 0.9.6 as of 2026-11-11). The rate limit is so low that buffered data passed 10 MiB, and the badge closed that client. Raise `--ratelimit`. |
 | `polled too soon` | The broker's per-IP limit. Another proxy on this IP, in the same NAT pool, is polling. See [Coexistence](#coexistence-with-other-proxies-or-bridges-on-the-same-ip). |

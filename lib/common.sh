@@ -27,15 +27,19 @@ readonly COOKIE_SCHEMA_VERSION=17
 # Minimum the badge's limiter is meant to run at (config.js minRateLimit).
 readonly MIN_RATELIMIT_BYTES=$((10 * 1024))
 readonly DEFAULT_RATELIMIT="256k"
-# Cached Firefox versions to keep (current + previous for rollback).
-readonly KEEP_FIREFOX_VERSIONS=2
+# Cached Firefox versions to keep (the newest; older ones go after a download).
+readonly KEEP_FIREFOX_VERSIONS=6
 # Browsers used for Snowflake, in order of preference when the default
 # browser can't be used. Tor Browser is absent (no WebRTC); Microsoft Edge is
 # absent by project decision (detected only to say it isn't used).
 readonly BROWSER_PREFERENCE="firefox chrome brave safari vivaldi opera chromium ddg"
 
-# Test hook only (the suite shortens it); not a user setting.
+# Test hooks only (the suite shortens them); not user settings.
 WATCHDOG_SECS=${SFB_WATCHDOG_SECS:-60}
+# How often the log is checked for the badge turning itself off, and the
+# shortest time between two restarts (see stop_monitor in lib/launch.sh).
+STOP_POLL_SECS=${SFB_STOP_POLL_SECS:-5}
+RESTART_MIN_SECS=${SFB_RESTART_MIN_SECS:-600}
 
 # Options (set by parse_args).
 OPT_MODE=browser          # browser | firefox | extension | site | list | cache
@@ -68,6 +72,7 @@ RUN_TMP=""
 FF_PID=""
 LOGGER_PID=""
 WATCHDOG_PID=""
+MONITOR_PID=""
 FIREFOX=""
 FIREFOX_VERSION=""
 EXT_VERSION=""

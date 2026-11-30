@@ -5,38 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Snowflake: how it runs</title>
+<title>snowflake-onramp: how it runs</title>
 <style>
-  :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; } }
+  :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; --warn: #b45309; --warn-bg: #fff7e6; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; --warn: #f0a04b; --warn-bg: #2d2214; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
   main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
   h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
   .lede { color: var(--muted); margin: 0 0 1.5rem; }
-  h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  hr { border: 0; height: 1px; margin: 2rem 0; background: linear-gradient(to right, transparent, var(--line) 15%, var(--line) 85%, transparent); }
+  .warning { font-weight: 700; margin: 0 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--warn); border-left-width: 6px; border-radius: 8px; background: var(--warn-bg); }
   ul { padding-left: 1.2rem; margin: 0; }
   li { margin: .35rem 0; }
   table { border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   th, td { text-align: left; padding: .4rem .9rem; border-bottom: 1px solid var(--line); }
   tr:last-child th, tr:last-child td { border-bottom: 0; }
   th { font-weight: 600; }
+  .thanks { font-weight: 600; color: var(--accent); margin: 0; }
+  p { margin: 0 0 .75rem; }
   .muted { color: var(--muted); font-size: .9rem; }
   code { font-size: .9em; }
 </style>
 </head>
 <body>
 <main>
+<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on another secure network unless you are authorized and know what you're doing.</p>
 <h1>Your Snowflake: how it runs</h1>
 <p class="lede">Snowflake is running in the other tab of this window. This tab is only notes; you can close it.</p>
 
+<hr>
+<h2>What is Snowflake?</h2>
+<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through the volunteer's internet connection. It doesn't see what they do, and it shares no files or browsing.</p>
+<p class="muted">Read more, in your usual browser (this Firefox only opens Snowflake): <code>snowflake.torproject.org</code> (what Snowflake is), <code>community.torproject.org/relay/setup/snowflake/</code> (ways to run a Snowflake), and <code>support.torproject.org/tor-browser/circumvention/</code> (how censored people use it).</p>
+<p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
+
+<hr>
 <h2>Keep it running</h2>
 <ul>
+  <li><strong>This is a separate Firefox,</strong> downloaded just for Snowflake. Your own browsers on this computer, and their settings, history and extensions, are not affected.</li>
   <li><strong>Keep this Firefox window open.</strong> Closing it stops your Snowflake. So does pressing Ctrl+C in the window that started it.</li>
   <li><strong>Keep the computer awake.</strong> Sleep, hibernation, shutting down, or closing a laptop's lid stops your Snowflake, and it does not start again by itself. To keep helping, set the computer not to sleep while it is plugged in, and start Snowflake again after a restart.</li>
-  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
+  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. A bug in Tor's page turns your Snowflake off at that reload; snowflake-onramp notices and restarts Firefox to turn it back on, so this window closes and reopens about once a day. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
 </ul>
 
+<hr>
+<h2>What it shares</h2>
+<ul>
+  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
+  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
+</ul>
+
+<hr>
+<h2>NAT type</h2>
+<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide whom to send you. The window that started Snowflake shows it, for example <code>NAT type: restricted</code>.</p>
+<ul>
+  <li><strong>unknown:</strong> the check hasn't finished yet (it takes up to 20 seconds after starting), or Tor's test server couldn't be reached. It is treated like restricted.</li>
+  <li><strong>restricted:</strong> normal for home networks. Your Snowflake works, but Tor only sends it users whose own network is open, so long gaps with nobody connected are expected. Port forwarding on your router can't change this for a browser. A router, internet provider or firewall that blocks UDP, a shared (carrier-grade) connection, some VPNs, or a slow connection also give restricted.</li>
+  <li><strong>unrestricted:</strong> your Snowflake can help any user, including those on the strictest networks, who need it most, and up to 2 at once.</li>
+  <li>The type is checked each time Snowflake starts (including the daily refresh), every 2 days, and after 5 failed connections in a row, so it can change.</li>
+</ul>
+
+<hr>
+<h2>About this project</h2>
+<ul>
+  <li>snowflake-onramp gives you the tools to start donating bandwidth to the Tor Project's Snowflake quickly. It can run Snowflake in two ways:
+    <ul>
+      <li><strong>The Snowflake page in a web browser:</strong> your usual browser, or a web page you put on your own site for visitors.</li>
+      <li><strong>A separate, self-contained Firefox</strong> (this one): downloaded and verified by snowflake-onramp, running the Snowflake page with a bandwidth cap, or the Snowflake extension.</li>
+    </ul>
+  </li>
+  <li>To run Snowflake all the time on a server, it can also run in a container: see the Tor Project's guide at <code>community.torproject.org/relay/setup/snowflake/standalone/docker/</code> (open it in your usual browser; this Firefox only opens Snowflake).</li>
+</ul>
+
+<hr>
+<h2>This run</h2>
+<ul class="muted">
+  <li>Firefox 160.0, downloaded from Mozilla and verified. It installs nothing.</li>
+  <li>This run&#39;s log, with people&#39;s IP addresses removed, is kept for 7 days in /logs.</li>
+</ul>
+
+<hr>
 <h2>Bandwidth</h2>
 <table>
   <tr><th>Cap</th><td>256 KiB/s (about 2.1 Mbit/s), upload and download combined</td></tr>
@@ -48,18 +98,6 @@
   <li>These are ceilings, reached only if someone used your Snowflake flat out the whole time. Real use is usually far lower.</li>
   <li>Hours can pass with nobody connected. That is normal.</li>
   <li>On a metered connection or a data plan, choose a lower cap when you start it, for example <code>--ratelimit 128k</code>.</li>
-</ul>
-
-<h2>What it shares</h2>
-<ul>
-  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
-  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
-</ul>
-
-<h2>This run</h2>
-<ul class="muted">
-  <li>Firefox 160.0, downloaded from Mozilla and verified. It is kept apart from your own browser and installs nothing.</li>
-  <li>This run&#39;s log, with people&#39;s IP addresses removed, is kept for 7 days in /logs.</li>
 </ul>
 </main>
 </body>

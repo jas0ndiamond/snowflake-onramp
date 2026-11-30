@@ -39,23 +39,38 @@ redact_stream() {
 }
 
 # Reads Firefox output on stdin, writes the (redacted) log file and shows
-# the Snowflake lines on the terminal as "HH:MM:SS message".
+# the Snowflake lines on the terminal as "HH:MM:SS message". When the NAT
+# type becomes restricted or unrestricted (or changes), adds one line saying
+# what that means; "unknown" is the value before the check finishes, so it
+# isn't explained. Same text as Write-NatMeaning in lib/launch.ps1 and the
+# notes page (page/notes.html.in). doc/FINDINGS.md, "NAT types a browser
+# Snowflake reports".
 log_pipeline() {
     local log=$1
     if ((OPT_UNSAFE_LOGGING)); then cat; else redact_stream; fi \
         | tee -a -- "$log" \
-        | perl -ne 'BEGIN { $| = 1 } next unless /Snowflake:|NAT type/;
+        | perl -ne 'BEGIN { $| = 1; our $last = "";
+              our %meaning = (
+                restricted => "Snowflake: NAT type restricted: normal for home networks. Tor only sends you users whose own network is open, so long gaps with nobody connected are expected.",
+                unrestricted => "Snowflake: NAT type unrestricted: your Snowflake can help any user, including those on the strictest networks, and up to 2 at once.") }
+            next unless /Snowflake:|NAT type/;
             s/^\S+ (\d\d:\d\d:\d\d)\.\d+ UTC - .*?console log: "(.*)"\s*$/$1 $2\n/;
-            print STDERR $_'
+            print STDERR $_;
+            if (/NAT type: (\w+)/ && exists $meaning{$1} && $1 ne $last) {
+                $last = $1;
+                print STDERR "$meaning{$1}\n";
+            }'
 }
 
+# watchdog LOG FROM - warns if Snowflake doesn't start within WATCHDOG_SECS,
+# looking only at LOG's lines after line FROM (this Firefox start).
 watchdog() {
-    local log=$1 waited=0
+    local log=$1 from=$2 waited=0
     while ((waited < WATCHDOG_SECS)); do
         sleep 1
         waited=$((waited + 1))
-        grep -q 'Snowflake: Starting snowflake' "$log" 2>/dev/null && return 0
-        if grep -q 'Snowflake: Currently not active' "$log" 2>/dev/null; then
+        tail -n +"$((from + 1))" -- "$log" 2>/dev/null | grep -q 'Snowflake: Starting snowflake' && return 0
+        if tail -n +"$((from + 1))" -- "$log" 2>/dev/null | grep -q 'Snowflake: Currently not active'; then
             warn "the page says 'Currently not active': consent was not picked up. Click the Enabled switch on the page, and see doc/MANUAL.md (Troubleshooting)."
             return 0
         fi
@@ -63,11 +78,49 @@ watchdog() {
     warn "no 'Starting snowflake' after ${WATCHDOG_SECS}s. Check the window and the log; see doc/MANUAL.md (Troubleshooting)."
 }
 
+# turned_itself_off LOG FROM - succeeds if, after line FROM of LOG, Snowflake
+# started and the page then reloaded and came back off. Tor's badge deletes
+# its stored consent on every load (doc/FINDINGS.md, "The badge forgets
+# consent on every load"), so its own 24 h reload turns it off. A reload
+# logs "== snowflake proxy ==" and at once "Currently not active."; a user
+# switching it off logs only the second, and is left alone.
+turned_itself_off() {
+    tail -n +"$(($2 + 1))" -- "$1" 2>/dev/null | awk '
+        /Snowflake: Starting snowflake/ { started = 1 }
+        /Snowflake: Currently not active/ && started && prev ~ /Snowflake: == snowflake proxy ==/ { found = 1; exit }
+        /Snowflake: / { prev = $0 }
+        END { exit !found }'
+}
+
+# stop_monitor LOG FROM NOT_BEFORE - while Firefox runs, checks every
+# STOP_POLL_SECS whether the page turned itself off; if so, marks a restart
+# ($RUN_TMP/restart) and stops Firefox, so launch() can start it again with
+# consent seeded. Not before the epoch second NOT_BEFORE (RESTART_MIN_SECS
+# after the previous restart), so something that keeps reloading the page
+# can't make Firefox restart over and over: then it only warns.
+stop_monitor() {
+    local log=$1 from=$2 not_before=$3 tries=0
+    while sleep "$STOP_POLL_SECS"; do
+        turned_itself_off "$log" "$from" || continue
+        if (($(date +%s) < not_before)); then
+            warn "Snowflake turned itself off again less than $((RESTART_MIN_SECS / 60)) minutes after the last restart, so it isn't restarted again. Click the Enabled switch on the page, or close Firefox and start Snowflake again."
+            return 0
+        fi
+        say "The Snowflake page reloaded and turned itself off (a bug in Tor's page: it forgets the Enabled switch). Restarting Firefox to turn it back on."
+        : >"$RUN_TMP/restart"
+        stop_group TERM
+        while group_alive && ((tries < 40)); do sleep 0.25; tries=$((tries + 1)); done
+        group_alive && stop_group KILL
+        return 0
+    done
+}
+
 # --- lifecycle ------------------------------------------------------------------------------
 
 cleanup() {
     local rc=$?
     [[ -z $WATCHDOG_PID ]] || kill "$WATCHDOG_PID" 2>/dev/null || true
+    [[ -z $MONITOR_PID ]] || kill "$MONITOR_PID" 2>/dev/null || true
     # Firefox runs in its own process group (see plat_launch_firefox); stop
     # the whole group so no child keeps the profile or the log FIFO in use.
     if [[ -n $FF_PID ]]; then
@@ -102,8 +155,10 @@ on_signal() {
 }
 
 # launch URL NOTES_URL - opens the notes tab and URL (empty for --extension).
+# For the page modes, starts Firefox again when the page turns itself off
+# (stop_monitor), with consent seeded again.
 launch() {
-    local url=$1 notes=$2 log rc
+    local url=$1 notes=$2 log rc from not_before=0
     log="$LOG_DIR/snowflake-$(date +%Y%m%d-%H%M%S)-$$.log"
     if ((OPT_DRY_RUN)); then
         printf 'firefox: %s (%s)\nprofile: %s\nurl:     %s\nnotes:   %s\nlog:     %s\n' \
@@ -115,9 +170,6 @@ launch() {
     : >"$log"
 
     RUN_TMP=$(mktemp -d "$RUNTIME_DIR/snowflake-run.XXXXXXXX")
-    mkfifo "$RUN_TMP/out"
-    log_pipeline "$log" <"$RUN_TMP/out" &
-    LOGGER_PID=$!
 
     if ((OPT_UNSAFE_LOGGING)); then
         warn "--unsafe-logging: log is NOT redacted and will contain users' IP addresses"
@@ -140,23 +192,48 @@ launch() {
     say "Keep the Firefox window open; closing it stops your Snowflake."
     say "Keep the computer awake: sleep or hibernation stops it, and it doesn't restart by itself."
     say "Firefox opens a notes tab with the bandwidth figures and how to keep it running."
-    # --extension has no page URL: the extension opens its own tab.
-    if [[ -n $url ]]; then
-        plat_launch_firefox "$RUN_TMP/out" "$notes" "$url"
-    else
-        plat_launch_firefox "$RUN_TMP/out" "$notes"
-    fi
+    while :; do
+        from=$(wc -l <"$log")
+        rm -f -- "$RUN_TMP/out" "$RUN_TMP/restart"
+        mkfifo "$RUN_TMP/out"
+        log_pipeline "$log" <"$RUN_TMP/out" &
+        LOGGER_PID=$!
+        # --extension has no page URL: the extension opens its own tab.
+        if [[ -n $url ]]; then
+            plat_launch_firefox "$RUN_TMP/out" "$notes" "$url"
+        else
+            plat_launch_firefox "$RUN_TMP/out" "$notes"
+        fi
 
-    watchdog "$log" &
-    WATCHDOG_PID=$!
+        watchdog "$log" "$from" &
+        WATCHDOG_PID=$!
+        # The extension keeps its consent; only the page forgets it.
+        if [[ $OPT_MODE != extension ]]; then
+            stop_monitor "$log" "$from" "$not_before" &
+            MONITOR_PID=$!
+        fi
 
-    rc=0
-    wait "$FF_PID" || rc=$?
-    # Firefox's main process has exited; stop any stragglers in its group.
-    if group_alive; then stop_group TERM; sleep 1; group_alive && stop_group KILL; fi
-    FF_PID=""
-    wait "$LOGGER_PID" 2>/dev/null || true
-    LOGGER_PID=""
+        rc=0
+        wait "$FF_PID" || rc=$?
+        # Their exit status is that of being killed; set -e must not see it.
+        if [[ -n $MONITOR_PID ]]; then
+            kill "$MONITOR_PID" 2>/dev/null || true
+            wait "$MONITOR_PID" 2>/dev/null || true
+            MONITOR_PID=""
+        fi
+        kill "$WATCHDOG_PID" 2>/dev/null || true
+        wait "$WATCHDOG_PID" 2>/dev/null || true
+        WATCHDOG_PID=""
+        # Firefox's main process has exited; stop any stragglers in its group.
+        if group_alive; then stop_group TERM; sleep 1; group_alive && stop_group KILL; fi
+        FF_PID=""
+        wait "$LOGGER_PID" 2>/dev/null || true
+        LOGGER_PID=""
+        [[ -e $RUN_TMP/restart ]] || break
+        not_before=$(($(date +%s) + RESTART_MIN_SECS))
+        seed_consent
+        say "starting Firefox again"
+    done
     say "Firefox exited with status $rc"
     return "$rc"
 }

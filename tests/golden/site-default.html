@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://embed-snowflake.torproject.org; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Snowflake</title>
+<title>snowflake-onramp</title>
 <style>
-  :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; }
-  @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; } }
+  :root { color-scheme: light dark; --fg: #1d1b22; --muted: #5b5766; --bg: #f7f6fa; --card: #fff; --line: #dcd8e6; --accent: #7d4698; --warn: #b45309; --warn-bg: #fff7e6; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #ece9f2; --muted: #b3adc0; --bg: #17151c; --card: #221f29; --line: #3a3545; --accent: #c39be0; --warn: #f0a04b; --warn-bg: #2d2214; } }
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
   main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
   h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  .warning { font-weight: 700; margin: 0 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--warn); border-left-width: 6px; border-radius: 8px; background: var(--warn-bg); }
   .lede { color: var(--muted); margin: 0 0 1.5rem; }
-  .badge { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .75rem; display: flex; justify-content: center; }
+  .badge { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .75rem; display: flex; justify-content: center; margin-top: 1.25rem; }
   .badge iframe { width: 320px; max-width: 100%; height: 260px; border: 0; }
-  h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  hr { border: 0; height: 1px; margin: 2rem 0; background: linear-gradient(to right, transparent, var(--line) 15%, var(--line) 85%, transparent); }
+  p { margin: 0 0 .75rem; }
   ul { padding-left: 1.2rem; margin: 0; }
   li { margin: .35rem 0; }
+  .thanks { font-weight: 600; color: var(--accent); margin: 0; }
+  .share { text-align: center; margin: .75rem 0 0; }
   .muted { color: var(--muted); font-size: .9rem; }
   a { color: var(--accent); }
   code { font-size: .9em; }
@@ -26,30 +31,61 @@
 </head>
 <body>
 <main>
+<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on another secure network unless you are authorized and know what you're doing.</p>
 <h1>Help people get around censorship</h1>
 <p class="lede">Turn on the switch below and keep this tab open. While it is open, your browser helps people in countries that censor the internet reach the Tor network.</p>
+
+<hr>
+<h2>What is Snowflake?</h2>
+<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through the volunteer's internet connection. It doesn't see what they do, and it shares no files or browsing.</p>
+<p class="muted">Read more: <a href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer">snowflake.torproject.org</a> (what Snowflake is), <a href="https://community.torproject.org/relay/setup/snowflake/" target="_blank" rel="noopener noreferrer">ways to run a Snowflake</a>, and <a href="https://support.torproject.org/tor-browser/circumvention/" target="_blank" rel="noopener noreferrer">how censored people use it</a>.</p>
+<p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
 
 <div class="badge">
   <iframe src="https://embed-snowflake.torproject.org/?ratelimit=256k&amp;silent=0&amp;debug=1" title="Snowflake proxy" referrerpolicy="no-referrer"></iframe>
 </div>
+<!--qr-link: tools/create_site_dist.sh puts the QR code download link here-->
 
-<h2>What to expect</h2>
+<hr>
+<h2>Keep it running</h2>
 <ul>
-  <li><strong>Turn it on once:</strong> click the <em>Enabled</em> switch. Some browsers (Brave, Safari, private windows) forget this, so you may need to switch it on again on a later visit.</li>
+  <li><strong>Switch it on each visit:</strong> click the <em>Enabled</em> switch. A bug in Tor's Snowflake page makes it forget this whenever the page loads, so switch it on again each time you open this page, and after the daily refresh (below).</li>
   <li><strong>Keep this tab open.</strong> Closing it stops your Snowflake. Leave it in its own window rather than minimised: browsers slow down hidden tabs.</li>
   <li><strong>Keep the computer awake.</strong> Sleep, hibernation or shutting down stops your Snowflake, and it does not start again by itself.</li>
-  <li><strong>Bandwidth:</strong> at most 256 KiB/s (about 2.1 Mbit/s), upload and download combined. That is up to about 679 GB a month if it were busy all the time; it rarely is.</li>
-  <li><strong>One person at a time.</strong> Your Snowflake helps one user at a time. The counters on the switch start from zero each time the page loads.</li>
-  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
+  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. Because of the same bug, this turns your Snowflake off: if you leave it running, check the switch and turn it on again. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
   <li><strong>Closing the tab</strong> has the same effect on a connected user: a short pause, then they move to another Snowflake.</li>
-  <li><strong>What it shares:</strong> your internet connection, not your files or browsing. The people you help connect to the Tor network through you; they do not see your activity and you do not see theirs. They, and a censor watching for Snowflakes, can see your IP address; at worst it gets blocked inside the censoring country.</li>
 </ul>
 
+<hr>
+<h2>What it shares</h2>
+<ul>
+  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
+  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
+</ul>
+
+<hr>
+<h2>NAT type</h2>
+<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide whom to send you. Your browser shows it only in its developer console, for example <code>NAT type: restricted</code>.</p>
+<ul>
+  <li><strong>unknown:</strong> the check hasn't finished yet (it takes up to 20 seconds after starting), or Tor's test server couldn't be reached. It is treated like restricted.</li>
+  <li><strong>restricted:</strong> normal for home networks. Your Snowflake works, but Tor only sends it users whose own network is open, so long gaps with nobody connected are expected. Port forwarding on your router can't change this for a browser. A router, internet provider or firewall that blocks UDP, a shared (carrier-grade) connection, some VPNs, or a slow connection also give restricted.</li>
+  <li><strong>unrestricted:</strong> your Snowflake can help any user, including those on the strictest networks, who need it most, and up to 2 at once.</li>
+  <li>The type is checked each time Snowflake starts (including the daily refresh), every 2 days, and after 5 failed connections in a row, so it can change.</li>
+</ul>
+
+<hr>
 <h2>Good to know</h2>
 <ul class="muted">
   <li>The Snowflake switch comes from the Tor Project's server, <code>embed-snowflake.torproject.org</code>. This page only wraps it.</li>
   <li>Detailed logging is on: the Snowflake page writes extra technical detail to the browser console. It does not change what is shared.</li>
-  <li>Learn more at <a href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer">snowflake.torproject.org</a>.</li>
+</ul>
+
+<hr>
+<h2>Bandwidth</h2>
+<ul>
+  <li><strong>Cap:</strong> at most 256 KiB/s (about 2.1 Mbit/s), upload and download combined. That is up to about 679 GB a month if it were busy all the time; it rarely is.</li>
+  <li><strong>One person at a time</strong> (2 if your NAT type is unrestricted). The counters on the switch start from zero each time the page loads.</li>
+  <li>Hours can pass with nobody connected. That is normal.</li>
 </ul>
 </main>
 </body>

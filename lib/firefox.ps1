@@ -44,12 +44,15 @@ function Install-Policies([string]$dist) {
     Detail "policies: installed into $dist ($((Get-PolicyNames) -join ', '))"
 }
 
+# Remove-OldFirefox - keeps the newest $KeepFirefoxVersions cached versions
+# and removes older ones; mirrors prune_firefox_cache in lib/firefox.sh. Run
+# only after a download succeeds. Remove-Tree warns if a folder is in use.
 function Remove-OldFirefox {
     $d = Join-Path $script:CacheDir 'firefox'
     $all = @(Get-ChildItem -LiteralPath $d -Directory | Where-Object { $_.Name -match $script:VersionRe } | Sort-Object { Compare-VersionKey $_.Name })
     if ($all.Count -le $script:KeepFirefoxVersions) { return }
     foreach ($old in $all[0..($all.Count - $script:KeepFirefoxVersions - 1)]) {
-        Detail "removing old cached Firefox $($old.Name)"
+        Say "removing the oldest downloaded Firefox, $($old.Name) (keeping $($script:KeepFirefoxVersions))"
         Remove-Tree $old.FullName
     }
 }
@@ -84,7 +87,7 @@ function Request-FirefoxDownload([string]$ver, [string]$cached) {
     $rc = Confirm-YesNo $q
     if ($rc -eq 0) {
         Say "downloading Firefox $ver..."
-        if (Plat-InstallFirefox $ver) { return $ver }
+        if (Plat-InstallFirefox $ver) { Remove-OldFirefox; return $ver }
         if (-not $cached) { Die "could not download Firefox $ver, and none is cached. Check your internet connection and try again." }
         Warn "could not install Firefox $ver; using the cached Firefox $cached"
         return $cached
@@ -128,7 +131,6 @@ function Resolve-Firefox {
         }
     }
     Install-Policies (Plat-DistDir $ver)
-    if (-not $script:Opt.Offline) { Remove-OldFirefox }
     $script:Firefox = Plat-FirefoxBin $ver
     $script:FirefoxVersion = $ver
 }

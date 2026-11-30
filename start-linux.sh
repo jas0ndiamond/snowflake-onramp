@@ -20,9 +20,25 @@ if [[ ! -t 1 && -z ${SFB_IN_TERMINAL:-} ]]; then
     # No terminal program found: run anyway (messages are not visible).
 fi
 
+# opened_for_us - true if this script's terminal window was opened just to
+# run it (it closes when we exit): we reopened ourselves in a terminal, or
+# our parent isn't a shell (a file manager's "Run in Terminal"). Typed in a
+# shell, the window stays, so there's no need to pause. If the parent can't
+# be read, pause: an extra prompt is harmless, a vanishing window isn't.
+opened_for_us() {
+    local parent
+    [[ -n ${SFB_IN_TERMINAL:-} ]] && return 0
+    parent=$(cat "/proc/$PPID/comm" 2>/dev/null || ps -o comm= -p "$PPID" 2>/dev/null) || return 0
+    parent=${parent##*/}
+    case ${parent#-} in
+        bash|zsh|fish|dash|sh|ksh|mksh|yash|tcsh|csh|nu|elvish|xonsh) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
 "$here/bin/snowflake.sh" "$@"
 status=$?
-if [[ -t 0 ]]; then
+if [[ -t 0 ]] && opened_for_us; then
     echo
     read -r -p "Press Enter to close this window. " _
 fi
