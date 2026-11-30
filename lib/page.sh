@@ -39,7 +39,7 @@ debug_text() {
     if ((OPT_DEBUG)); then
         printf 'Detailed logging is on: the Snowflake page writes extra technical detail to the browser console. It does not change what is shared.'
     else
-        printf 'Detailed logging is off.'
+        printf "The Snowflake page writes only brief messages to the browser's developer console."
     fi
 }
 
@@ -88,14 +88,6 @@ ceilings() {
             b / 1024, b * 8 / 1000000, b * 3600 / 1000000, b * 86400 / 1000000000, b * 86400 * 30 / 1000000000 }'
 }
 
-log_text() {
-    if ((OPT_UNSAFE_LOGGING)); then
-        printf "This run's log is NOT redacted (--unsafe-logging): the log in %s contains people's IP addresses." "$LOG_DIR"
-    else
-        printf "This run's log, with people's IP addresses removed, is kept for %s days in %s." "$OPT_LOG_KEEP_DAYS" "$LOG_DIR"
-    fi
-}
-
 # render_notes OUT - the operating-notes tab for the separate-Firefox modes.
 render_notes() {
     local out=$1 sections rate="" hour="" day="" month=""
@@ -107,9 +99,11 @@ render_notes() {
         sections="page capped"
         IFS=$'\t' read -r rate hour day month <<<"$(ceilings)"
     fi
+    # The log line: redacted (with how long it's kept) or not.
+    if ((OPT_UNSAFE_LOGGING)); then sections+=" unsafelog"; else sections+=" safelog"; fi
     render_template notes.html.in "$out" "$sections" \
         RATE "$rate" PER_HOUR "$hour" PER_DAY "$day" PER_MONTH "$month" \
-        FIREFOX_VERSION "$FIREFOX_VERSION" LOG_TEXT "$(log_text)"
+        FIREFOX_VERSION "$FIREFOX_VERSION" LOG_DAYS "$OPT_LOG_KEEP_DAYS" LOG_DIR "$LOG_DIR"
 }
 
 # file:// URL for an absolute path, percent-encoding everything except

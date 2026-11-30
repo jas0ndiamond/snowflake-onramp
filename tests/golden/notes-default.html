@@ -14,7 +14,7 @@
   main { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
   h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
   .lede { color: var(--muted); margin: 0 0 1.5rem; }
-  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
   hr { border: 0; height: 1px; margin: 2rem 0; background: linear-gradient(to right, transparent, var(--line) 15%, var(--line) 85%, transparent); }
   .warning { font-weight: 700; margin: 0 0 1.5rem; padding: .75rem 1rem; border: 1px solid var(--warn); border-left-width: 6px; border-radius: 8px; background: var(--warn-bg); }
   ul { padding-left: 1.2rem; margin: 0; }
@@ -23,7 +23,12 @@
   th, td { text-align: left; padding: .4rem .9rem; border-bottom: 1px solid var(--line); }
   tr:last-child th, tr:last-child td { border-bottom: 0; }
   th { font-weight: 600; }
-  .thanks { font-weight: 600; color: var(--accent); margin: 0; }
+  .thanks { font-weight: 600; color: var(--accent); margin: 1.25rem 0 .75rem; }
+  ul.shares { margin: 0 0 .75rem; }
+  p.readmore { margin: 0; }
+  ul.readmore { margin: 0 0 .75rem; }
+  ul.readmore li { margin: .15rem 0; }
+  .readmore code { font-size: 1em; }
   p { margin: 0 0 .75rem; }
   .muted { color: var(--muted); font-size: .9rem; }
   code { font-size: .9em; }
@@ -31,35 +36,51 @@
 </head>
 <body>
 <main>
-<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on another secure network unless you are authorized and know what you're doing.</p>
+<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on any other network you don't control, unless you are authorized and know what you're doing.</p>
 <h1>Your Snowflake: how it runs</h1>
-<p class="lede">Snowflake is running in the other tab of this window. This tab is only notes; you can close it.</p>
+<p class="lede">Snowflake is running in the other tab of this window. This tab is only notes: you can close it, but keep the window open.</p>
 
 <hr>
 <h2>What is Snowflake?</h2>
-<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through the volunteer's internet connection. It doesn't see what they do, and it shares no files or browsing.</p>
-<p class="muted">Read more, in your usual browser (this Firefox only opens Snowflake): <code>snowflake.torproject.org</code> (what Snowflake is), <code>community.torproject.org/relay/setup/snowflake/</code> (ways to run a Snowflake), and <code>support.torproject.org/tor-browser/circumvention/</code> (how censored people use it).</p>
+<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through your internet connection.</p>
+<ul class="shares">
+  <li><strong>What it shares:</strong> your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
+  <li><strong>Your IP address:</strong> the people you help, and a censor watching for Snowflakes, can see it. At worst, your IP address gets blocked in that country.</li>
+</ul>
 <p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
+
+<p class="muted readmore">Read more (these aren't links: type them into your usual browser, because this Firefox only opens Snowflake):</p>
+<ul class="readmore">
+  <li>What Snowflake is - <code>snowflake.torproject.org</code></li>
+  <li>Ways to run a Snowflake - <code>community.torproject.org/relay/setup/snowflake</code></li>
+  <li>How censored people use it - <code>support.torproject.org/tor-browser/circumvention</code></li>
+</ul>
 
 <hr>
 <h2>Keep it running</h2>
 <ul>
-  <li><strong>This is a separate Firefox,</strong> downloaded just for Snowflake. Your own browsers on this computer, and their settings, history and extensions, are not affected.</li>
-  <li><strong>Keep this Firefox window open.</strong> Closing it stops your Snowflake. So does pressing Ctrl+C in the window that started it.</li>
+  <li><strong>This is a separate Firefox,</strong> downloaded just for Snowflake, and Snowflake starts in it by itself. Your own browsers on this computer, and their settings, history and extensions, are not affected.</li>
+  <li><strong>Keep this Firefox window open.</strong> Closing it stops your Snowflake, and so does pressing Ctrl+C in the text window that opened when Snowflake started. It can be minimised or covered: this Firefox doesn't slow down hidden tabs.</li>
   <li><strong>Keep the computer awake.</strong> Sleep, hibernation, shutting down, or closing a laptop's lid stops your Snowflake, and it does not start again by itself. To keep helping, set the computer not to sleep while it is plugged in, and start Snowflake again after a restart.</li>
-  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. A bug in Tor's page turns your Snowflake off at that reload; snowflake-onramp notices and restarts Firefox to turn it back on, so this window closes and reopens about once a day. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
+  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. A bug in Tor's page turns your Snowflake off at that reload; snowflake-onramp notices and restarts Firefox to turn it back on, so this window closes and reopens about once a day.</li>
+  <li><strong>Stopping it,</strong> or the daily refresh, drops a connected user for about 20 seconds; they then carry on through another Snowflake.</li>
 </ul>
 
 <hr>
-<h2>What it shares</h2>
+<h2 id="other-ways">Other ways to run snowflake-onramp</h2>
+<p>snowflake-onramp runs Snowflake in three ways:</p>
 <ul>
-  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
-  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
+  <li><strong>A separate Firefox</strong> (this one): downloaded and verified by snowflake-onramp, running Tor's Snowflake page (with a bandwidth cap) or its extension. Snowflake starts by itself and comes back on after the daily refresh, with no clicks. It's what double-clicking snowflake-onramp's start file runs.</li>
+  <li><strong>Your own browser:</strong> Tor's Snowflake page, with a click on each visit and after each daily refresh.</li>
+  <li><strong>A page on a website</strong>, where visitors run a Snowflake in their own browser.</li>
 </ul>
+<p>To run it, clone <code>github.com/jas0ndiamond/snowflake-onramp</code> and follow its <code>QUICKSTART.md</code>; after that, you start it by double-clicking a file.</p>
+<p class="muted">To run Snowflake around the clock on a server, without a browser, see the Tor Project's container guide: <code>community.torproject.org/relay/setup/snowflake/standalone/docker</code>.</p>
 
 <hr>
 <h2>NAT type</h2>
-<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide whom to send you. The window that started Snowflake shows it, for example <code>NAT type: restricted</code>.</p>
+<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide which users to send you. The text window that opened when Snowflake started shows it, for example <code>NAT type: restricted</code>.</p>
+<p>You don't need to do anything about it: most home networks show <em>restricted</em>, and your Snowflake still helps.</p>
 <ul>
   <li><strong>unknown:</strong> the check hasn't finished yet (it takes up to 20 seconds after starting), or Tor's test server couldn't be reached. It is treated like restricted.</li>
   <li><strong>restricted:</strong> normal for home networks. Your Snowflake works, but Tor only sends it users whose own network is open, so long gaps with nobody connected are expected. Port forwarding on your router can't change this for a browser. A router, internet provider or firewall that blocks UDP, a shared (carrier-grade) connection, some VPNs, or a slow connection also give restricted.</li>
@@ -68,22 +89,10 @@
 </ul>
 
 <hr>
-<h2>About this project</h2>
-<ul>
-  <li>snowflake-onramp gives you the tools to start donating bandwidth to the Tor Project's Snowflake quickly. It can run Snowflake in two ways:
-    <ul>
-      <li><strong>The Snowflake page in a web browser:</strong> your usual browser, or a web page you put on your own site for visitors.</li>
-      <li><strong>A separate, self-contained Firefox</strong> (this one): downloaded and verified by snowflake-onramp, running the Snowflake page with a bandwidth cap, or the Snowflake extension.</li>
-    </ul>
-  </li>
-  <li>To run Snowflake all the time on a server, it can also run in a container: see the Tor Project's guide at <code>community.torproject.org/relay/setup/snowflake/standalone/docker/</code> (open it in your usual browser; this Firefox only opens Snowflake).</li>
-</ul>
-
-<hr>
-<h2>This run</h2>
+<h2>Good to know</h2>
 <ul class="muted">
   <li>Firefox 160.0, downloaded from Mozilla and verified. It installs nothing.</li>
-  <li>This run&#39;s log, with people&#39;s IP addresses removed, is kept for 7 days in /logs.</li>
+  <li>This run's log, with people's IP addresses removed, is kept for 7 days in <code>/logs</code>.</li>
 </ul>
 
 <hr>
@@ -96,8 +105,9 @@
 </table>
 <ul>
   <li>These are ceilings, reached only if someone used your Snowflake flat out the whole time. Real use is usually far lower.</li>
+  <li>On a metered connection or a data plan, use a lower cap: <code>QUICKSTART.md</code> shows how to start it with one.</li>
+  <li><strong>One person at a time</strong> (2 if your NAT type is unrestricted).</li>
   <li>Hours can pass with nobody connected. That is normal.</li>
-  <li>On a metered connection or a data plan, choose a lower cap when you start it, for example <code>--ratelimit 128k</code>.</li>
 </ul>
 </main>
 </body>

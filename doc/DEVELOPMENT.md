@@ -37,7 +37,7 @@ after the page's real 24-hour reload. It is tested with a stub Firefox
 
 | Path | Purpose |
 |---|---|
-| `start-windows.cmd`, `start-macos.command`, `start-linux.sh` | What volunteers double-click; each runs `bin/snowflake.ps1` or `bin/snowflake.sh` and keeps its window open |
+| `start-windows.cmd`, `start-macos.command`, `start-linux.sh` | What volunteers double-click; each runs `bin/snowflake.ps1` or `bin/snowflake.sh` (with `--firefox` when given no options) and keeps its window open. `start-windows.cmd` must keep CRLF line endings (`.gitattributes`) |
 | `bin/snowflake.sh`, `bin/snowflake.ps1` | Entry points: detect the system, load the shared and platform code |
 | `bin/snowflake-browser.sh` | Compatibility: `bin/snowflake.sh --firefox` |
 | `lib/common.sh`, `lib/common.ps1` | Shared core: constants, messages, helpers, entry; loads the other `lib/` files |

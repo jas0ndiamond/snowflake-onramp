@@ -25,7 +25,7 @@ function Get-CapText {
 function Get-DebugText {
     if ($script:Opt.Debug -eq 1) {
         'Detailed logging is on: the Snowflake page writes extra technical detail to the browser console. It does not change what is shared.'
-    } else { 'Detailed logging is off.' }
+    } else { "The Snowflake page writes only brief messages to the browser's developer console." }
 }
 
 function Write-Utf8([string]$path, [string]$text) { [IO.File]::WriteAllText($path, $text, $script:Utf8NoBom) }
@@ -71,22 +71,16 @@ function Get-Ceilings {
     }
 }
 
-function Get-LogText {
-    if ($script:Opt.UnsafeLogging) {
-        "This run's log is NOT redacted (--unsafe-logging): the log in $($script:LogDir) contains people's IP addresses."
-    } else {
-        "This run's log, with people's IP addresses removed, is kept for $($script:Opt.LogKeepDays) days in $($script:LogDir)."
-    }
-}
-
 # Render-Notes OUT - the operating-notes tab for the separate-Firefox modes.
 function Render-Notes([string]$out) {
     $c = @{ Rate = ''; Hour = ''; Day = ''; Month = '' }
     if ($script:Opt.Mode -eq 'extension') { $keep = @('extension') }
     elseif ($script:Opt.Ratelimit -ceq 'off') { $keep = @('page', 'uncapped') }
     else { $keep = @('page', 'capped'); $c = Get-Ceilings }
+    # The log line: redacted (with how long it's kept) or not.
+    if ($script:Opt.UnsafeLogging) { $keep += 'unsafelog' } else { $keep += 'safelog' }
     Render-Template 'notes.html.in' $out $keep @('RATE', $c.Rate, 'PER_HOUR', $c.Hour, 'PER_DAY', $c.Day, 'PER_MONTH', $c.Month,
-        'FIREFOX_VERSION', $script:FirefoxVersion, 'LOG_TEXT', (Get-LogText))
+        'FIREFOX_VERSION', $script:FirefoxVersion, 'LOG_DAYS', [string]$script:Opt.LogKeepDays, 'LOG_DIR', $script:LogDir)
 }
 
 # --- static site -------------------------------------------------------------------------------

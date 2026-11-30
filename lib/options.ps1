@@ -9,6 +9,7 @@ Usage: start-windows.cmd [options]    (or: bin\snowflake.ps1 [options])
 
 Helps people in censored countries reach Tor by running a Snowflake proxy.
 With no options, opens the Snowflake page in your default browser.
+The double-click files (start-*) run --firefox when given no options.
 
 Where it runs:
   (no option)          Your default browser (or the first supported one found).

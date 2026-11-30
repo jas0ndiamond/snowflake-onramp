@@ -4,8 +4,8 @@ Commands to get a Snowflake running in each supported way. Details for
 every mode and option are in [doc/MANUAL.md](doc/MANUAL.md).
 
 **Only run Snowflake on a network whose owner agrees to it.** Do not run it
-at work, at school, or on another secure network unless you are authorized
-and know what you're doing.
+at work, at school, or on any other network you don't control, unless you
+are authorized and know what you're doing.
 
 Commands are for Linux, run from this folder. On other systems, replace
 `bin/snowflake.sh` with:
@@ -16,7 +16,9 @@ Commands are for Linux, run from this folder. On other systems, replace
 | Windows | `powershell -ExecutionPolicy Bypass -File bin\snowflake.ps1` |
 
 Not using a terminal? Double-click `start-linux.sh`, `start-macos.command`
-or `start-windows.cmd` instead. That's the same as the first command below.
+or `start-windows.cmd` instead. That's the same as `bin/snowflake.sh
+--firefox` ([In a separate Firefox](#in-a-separate-firefox)). Given options,
+the double-click files pass them on as they are.
 
 ## In your own browser
 
@@ -44,6 +46,7 @@ packages to install.
 
 ```bash
 bin/snowflake.sh --firefox                # the capped Snowflake page
+bin/snowflake.sh --firefox --ratelimit 128k   # a lower cap, for metered connections
 bin/snowflake.sh --firefox --info-page    # the same, with an explanation page
 bin/snowflake.sh --extension              # Tor's Snowflake extension (no cap)
 bin/snowflake.sh --firefox -q             # don't ask before downloading

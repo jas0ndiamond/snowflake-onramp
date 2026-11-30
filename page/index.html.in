@@ -17,13 +17,19 @@
   .lede { color: var(--muted); margin: 0 0 1.5rem; }
   .badge { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .75rem; display: flex; justify-content: center; margin-top: 1.25rem; }
   .badge iframe { width: 320px; max-width: 100%; height: 260px; border: 0; }
-  h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
   hr { border: 0; height: 1px; margin: 2rem 0; background: linear-gradient(to right, transparent, var(--line) 15%, var(--line) 85%, transparent); }
   p { margin: 0 0 .75rem; }
   ul { padding-left: 1.2rem; margin: 0; }
   li { margin: .35rem 0; }
-  .thanks { font-weight: 600; color: var(--accent); margin: 0; }
+  .thanks { font-weight: 600; color: var(--accent); margin: 1.25rem 0 .75rem; }
+  ul.shares { margin: 0 0 .75rem; }
+  p.readmore { margin: 0; }
+  ul.readmore { margin: 0 0 .75rem; }
+  ul.readmore li { margin: .15rem 0; }
+  .readmore code { font-size: 1em; }
   .share { text-align: center; margin: .75rem 0 0; }
+  .switch-note { text-align: center; margin: .75rem 0 0; }
   .muted { color: var(--muted); font-size: .9rem; }
   a { color: var(--accent); }
   code { font-size: .9em; }
@@ -31,63 +37,106 @@
 </head>
 <body>
 <main>
-<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on another secure network unless you are authorized and know what you're doing.</p>
+<p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on any other network you don't control, unless you are authorized and know what you're doing.</p>
 <!--BEGIN local-->
 <h1>Your Snowflake is running</h1>
-<p class="lede">This window lets people in countries that censor the internet reach Tor through your connection. Keep it open to keep helping.</p>
+<p class="lede">Snowflake is running in this window. Keep it open to keep helping.</p>
 <!--END local-->
 <!--BEGIN site-->
 <h1>Help people get around censorship</h1>
-<p class="lede">Turn on the switch below and keep this tab open. While it is open, your browser helps people in countries that censor the internet reach the Tor network.</p>
+<p class="lede">Read what it does, then turn on the switch below and keep this tab open.</p>
 <!--END site-->
 
 <hr>
 <h2>What is Snowflake?</h2>
-<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through the volunteer's internet connection. It doesn't see what they do, and it shares no files or browsing.</p>
-<p class="muted">Read more: <a href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer">snowflake.torproject.org</a> (what Snowflake is), <a href="https://community.torproject.org/relay/setup/snowflake/" target="_blank" rel="noopener noreferrer">ways to run a Snowflake</a>, and <a href="https://support.torproject.org/tor-browser/circumvention/" target="_blank" rel="noopener noreferrer">how censored people use it</a>.</p>
-<p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
-
+<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through your internet connection.</p>
+<ul class="shares">
+  <li><strong>What it shares:</strong> your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
+  <li><strong>Your IP address:</strong> the people you help, and a censor watching for Snowflakes, can see it. At worst, your IP address gets blocked in that country.</li>
+</ul>
 <div class="badge">
   <iframe src="@@IFRAME_SRC@@" title="Snowflake proxy" referrerpolicy="no-referrer"></iframe>
 </div>
 <!--BEGIN site-->
+<p class="switch-note">Click <strong>Enabled</strong>. It switches itself off whenever this page reloads, including once a day, so check it and switch it on again.</p>
+<!--END site-->
+<!--BEGIN local-->
+<p class="switch-note">This switch turns on by itself; there's nothing to click. Leave it on: if it is switched off, snowflake-onramp turns it back on at the next daily restart.</p>
+<!--END local-->
+<!--BEGIN site-->
 <!--qr-link: tools/create_site_dist.sh puts the QR code download link here-->
 <!--END site-->
+
+<p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
+
+<!--BEGIN site-->
+<p class="muted readmore">Read more:</p>
+<ul class="readmore">
+  <li>What Snowflake is - <a href="https://snowflake.torproject.org/" target="_blank" rel="noopener noreferrer">snowflake.torproject.org</a></li>
+  <li>Ways to run a Snowflake - <a href="https://community.torproject.org/relay/setup/snowflake/" target="_blank" rel="noopener noreferrer">community.torproject.org/relay/setup/snowflake</a></li>
+  <li>How censored people use it - <a href="https://support.torproject.org/tor-browser/circumvention/" target="_blank" rel="noopener noreferrer">support.torproject.org/tor-browser/circumvention</a></li>
+</ul>
+<!--END site-->
+<!--BEGIN local-->
+<p class="muted readmore">Read more (these aren't links: type them into your usual browser, because this Firefox only opens Snowflake):</p>
+<ul class="readmore">
+  <li>What Snowflake is - <code>snowflake.torproject.org</code></li>
+  <li>Ways to run a Snowflake - <code>community.torproject.org/relay/setup/snowflake</code></li>
+  <li>How censored people use it - <code>support.torproject.org/tor-browser/circumvention</code></li>
+</ul>
+<!--END local-->
 
 <hr>
 <h2>Keep it running</h2>
 <ul>
 <!--BEGIN site-->
-  <li><strong>Switch it on each visit:</strong> click the <em>Enabled</em> switch. A bug in Tor's Snowflake page makes it forget this whenever the page loads, so switch it on again each time you open this page, and after the daily refresh (below).</li>
-<!--END site-->
-<!--BEGIN local-->
-  <li><strong>This is a separate Firefox,</strong> downloaded just for Snowflake. Your own browsers on this computer, and their settings, history and extensions, are not affected.</li>
-<!--END local-->
+  <li><strong>Switch it on each visit:</strong> click the <em>Enabled</em> switch. A bug in Tor's Snowflake page makes it forget this whenever the page loads, so switch it on again each time you open this page, and after the daily refresh (below), or see <a href="#other-ways">Other ways to run snowflake-onramp</a>.</li>
   <li><strong>Keep this tab open.</strong> Closing it stops your Snowflake. Leave it in its own window rather than minimised: browsers slow down hidden tabs.</li>
-  <li><strong>Keep the computer awake.</strong> Sleep, hibernation or shutting down stops your Snowflake, and it does not start again by itself.</li>
-<!--BEGIN site-->
-  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. Because of the same bug, this turns your Snowflake off: if you leave it running, check the switch and turn it on again. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
+  <li><strong>Keep the computer awake.</strong> Sleep, hibernation, shutting down, or closing a laptop's lid stops your Snowflake, and it does not start again by itself. To keep helping, set the computer not to sleep while it is plugged in, and open this page again after a restart.</li>
+  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. Because of the same bug, this turns your Snowflake off: if you leave it running, check the switch and turn it on again.</li>
 <!--END site-->
 <!--BEGIN local-->
-  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. A bug in Tor's page turns your Snowflake off at that reload; snowflake-onramp notices and restarts Firefox to turn it back on, so this window closes and reopens about once a day. If someone is connected at that moment, they are dropped, wait about 20 seconds, and carry on through another Snowflake.</li>
+  <li><strong>This is a separate Firefox,</strong> downloaded just for Snowflake, and Snowflake starts in it by itself. Your own browsers on this computer, and their settings, history and extensions, are not affected.</li>
+  <li><strong>Keep this Firefox window open.</strong> Closing it stops your Snowflake, and so does pressing Ctrl+C in the text window that opened when Snowflake started. It can be minimised or covered: this Firefox doesn't slow down hidden tabs.</li>
+  <li><strong>Keep the computer awake.</strong> Sleep, hibernation, shutting down, or closing a laptop's lid stops your Snowflake, and it does not start again by itself. To keep helping, set the computer not to sleep while it is plugged in, and start Snowflake again after a restart.</li>
+  <li><strong>Daily refresh:</strong> the Snowflake page reloads itself every 24 hours to pick up updates from the Tor Project. A bug in Tor's page turns your Snowflake off at that reload; snowflake-onramp notices and restarts Firefox to turn it back on, so this window closes and reopens about once a day.</li>
 <!--END local-->
-  <li><strong>Closing the tab</strong> has the same effect on a connected user: a short pause, then they move to another Snowflake.</li>
+  <li><strong>Stopping it,</strong> or the daily refresh, drops a connected user for about 20 seconds; they then carry on through another Snowflake.</li>
 </ul>
 
 <hr>
-<h2>What it shares</h2>
+<h2 id="other-ways">Other ways to run snowflake-onramp</h2>
+<!--BEGIN site-->
+<p>This page comes from snowflake-onramp, which runs Snowflake in three ways:</p>
 <ul>
-  <li>Your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
-  <li>They, and a censor watching for Snowflakes, can see your IP address. At worst it gets blocked inside the censoring country.</li>
+  <li><strong>A separate Firefox</strong>: downloaded and verified by snowflake-onramp, running Tor's Snowflake page (with a bandwidth cap) or its extension. Snowflake starts by itself and comes back on after the daily refresh, with no clicks. It's what double-clicking snowflake-onramp's start file runs.</li>
+  <li><strong>Your own browser:</strong> Tor's Snowflake page, with a click on each visit and after each daily refresh.</li>
+  <li><strong>A page on a website</strong>, like this one, where visitors run a Snowflake in their own browser.</li>
 </ul>
+<p>To run it, clone <a href="https://github.com/jas0ndiamond/snowflake-onramp" target="_blank" rel="noopener noreferrer">the project</a> and follow its <a href="https://github.com/jas0ndiamond/snowflake-onramp/blob/main/QUICKSTART.md" target="_blank" rel="noopener noreferrer">quick start guide</a>; after that, you start it by double-clicking a file:</p>
+<p><code>git clone https://github.com/jas0ndiamond/snowflake-onramp.git</code></p>
+<p class="muted">To run Snowflake around the clock on a server, without a browser, see the Tor Project's container guide: <a href="https://community.torproject.org/relay/setup/snowflake/standalone/docker/" target="_blank" rel="noopener noreferrer">community.torproject.org/relay/setup/snowflake/standalone/docker</a>.</p>
+<!--END site-->
+<!--BEGIN local-->
+<p>snowflake-onramp runs Snowflake in three ways:</p>
+<ul>
+  <li><strong>A separate Firefox</strong> (this one): downloaded and verified by snowflake-onramp, running Tor's Snowflake page (with a bandwidth cap) or its extension. Snowflake starts by itself and comes back on after the daily refresh, with no clicks. It's what double-clicking snowflake-onramp's start file runs.</li>
+  <li><strong>Your own browser:</strong> Tor's Snowflake page, with a click on each visit and after each daily refresh.</li>
+  <li><strong>A page on a website</strong>, where visitors run a Snowflake in their own browser.</li>
+</ul>
+<p>To run it, clone <code>github.com/jas0ndiamond/snowflake-onramp</code> and follow its <code>QUICKSTART.md</code>; after that, you start it by double-clicking a file.</p>
+<p class="muted">To run Snowflake around the clock on a server, without a browser, see the Tor Project's container guide: <code>community.torproject.org/relay/setup/snowflake/standalone/docker</code>.</p>
+<!--END local-->
 
 <hr>
 <h2>NAT type</h2>
 <!--BEGIN site-->
-<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide whom to send you. Your browser shows it only in its developer console, for example <code>NAT type: restricted</code>.</p>
+<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide which users to send you. Your browser shows it only in its developer console, for example <code>NAT type: restricted</code>.</p>
+<p>You don't need to do anything about it: most home networks show <em>restricted</em>, and your Snowflake still helps.</p>
 <!--END site-->
 <!--BEGIN local-->
-<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide whom to send you. The window that started Snowflake shows it, for example <code>NAT type: restricted</code>.</p>
+<p>Your Snowflake checks how your network handles incoming connections, its <em>NAT type</em>, and Tor uses it to decide which users to send you. The text window that opened when Snowflake started shows it, for example <code>NAT type: restricted</code>.</p>
+<p>You don't need to do anything about it: most home networks show <em>restricted</em>, and your Snowflake still helps.</p>
 <!--END local-->
 <ul>
   <li><strong>unknown:</strong> the check hasn't finished yet (it takes up to 20 seconds after starting), or Tor's test server couldn't be reached. It is treated like restricted.</li>
@@ -102,7 +151,7 @@
   <li>The Snowflake switch comes from the Tor Project's server, <code>embed-snowflake.torproject.org</code>. This page only wraps it.</li>
   <li>@@DEBUG_TEXT@@</li>
 <!--BEGIN local-->
-  <li>Logs for this run are kept on this computer, with users' IP addresses removed.</li>
+  <li>Logs for this run are kept on this computer, with people's IP addresses removed.</li>
 <!--END local-->
 </ul>
 
@@ -110,8 +159,14 @@
 <h2>Bandwidth</h2>
 <ul>
   <li><strong>Cap:</strong> @@CAP_TEXT@@</li>
-  <li><strong>One person at a time</strong> (2 if your NAT type is unrestricted). The counters on the switch start from zero each time the page loads.</li>
+  <li><strong>One person at a time</strong> (2 if your NAT type is unrestricted).</li>
   <li>Hours can pass with nobody connected. That is normal.</li>
+<!--BEGIN site-->
+  <li>On a metered connection or a data plan, don't switch it on, or switch it off when you're done.</li>
+<!--END site-->
+<!--BEGIN local-->
+  <li>On a metered connection or a data plan, use a lower cap: <code>QUICKSTART.md</code> shows how to start it with one.</li>
+<!--END local-->
 </ul>
 </main>
 </body>

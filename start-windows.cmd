@@ -11,7 +11,16 @@ rem Started from a PowerShell 7 window, cmd passes on PowerShell 7's module
 rem path, and Windows PowerShell 5.1 then can't find some of its own
 rem commands. An empty PSModulePath makes it use its default.
 set "PSModulePath="
+rem No options (a double-click): the separate Firefox, which switches
+rem Snowflake on by itself and back on after the page's daily reload.
+rem Options given are passed on as they are. (goto rather than a ( ) block,
+rem which an argument containing ")" would break.)
+if not "%~1"=="" goto withargs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\snowflake.ps1" --firefox
+goto ran
+:withargs
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0bin\snowflake.ps1" %*
+:ran
 set status=%ERRORLEVEL%
 echo.
 pause

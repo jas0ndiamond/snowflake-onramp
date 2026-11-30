@@ -1,0 +1,3 @@
+# Batch files keep CRLF line endings: cmd.exe can miss goto labels in
+# LF-only files. -text: stored and checked out byte for byte.
+*.cmd -text

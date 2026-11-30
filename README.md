@@ -15,23 +15,29 @@ Windows.
    |---|---|---|
    | `start-windows.cmd` | `start-macos.command`¹ | `start-linux.sh`² |
 
-3. Your browser opens the Snowflake page. Click the **Enabled** switch.
-   (A browser you haven't used before may first show its own welcome
-   screen; finish or close that, then click **Enabled**.) A bug in Tor's
-   page makes it forget this whenever the page loads, so click it again
-   after each reload (see Daily refresh below).
-4. Keep that tab open, in its own window. Closing it stops your Snowflake.
-5. **Keep the computer awake.** Sleep, hibernation or shutting down stops
+3. The first time, it asks to download its own copy of Firefox from
+   Mozilla (about 90 MB): type `y` and press Enter. It checks the download
+   is genuine.
+4. A separate Firefox window opens and Snowflake starts by itself; there's
+   nothing to click. A notes tab explains how it runs. Your own browsers
+   aren't touched.
+5. Keep that Firefox window open. Closing it stops your Snowflake. About
+   once a day it closes and reopens by itself (see Daily refresh below).
+6. **Keep the computer awake.** Sleep, hibernation or shutting down stops
    your Snowflake, and it doesn't start again by itself. To keep helping, set
    the computer not to sleep while it's plugged in, and start Snowflake again
    after a restart.
 
 ¹ The first time, macOS may refuse to open it: right-click it, choose
 **Open**, then **Open** again.
-² If your file manager asks, choose **Run** (or **Run in Terminal**).
+² If your file manager asks, choose **Run** (or **Run in Terminal**). On
+Linux it needs a few common programs; if any are missing, it lists the
+packages to install and stops.
 
-That's all. Nothing is installed, and nothing else on your computer is
-changed.
+That's all. Nothing is installed: the downloaded Firefox is kept in a cache
+folder ([where](doc/MANUAL.md#where-things-are-kept)), and nothing else on
+your computer is changed. To use your own browser instead, see
+[More options](#more-options).
 
 ## What to expect
 
@@ -59,9 +65,10 @@ Run `bin/snowflake.sh --help` (Linux/macOS) or `start-windows.cmd --help`
 
 | Option | What it does |
 |---|---|
+| *(none)* | From a terminal, `bin/snowflake.sh` with no options opens the Snowflake page in your **own default browser**: nothing to download, but you click **Enabled**, and again after every reload. (The double-click files run `--firefox` instead.) |
 | `--browser chrome` | Use a specific browser (`--list-browsers` shows what was found). |
 | `--ratelimit 128k` | A lower bandwidth cap. |
-| `--firefox` | Run in a separate, locked-down Firefox that this downloads (after asking; `-q` skips the question) and verifies, starts without a click, and keeps redacted logs. It opens a notes tab with the bandwidth figures and keeps the Snowflake tab from being slowed in the background. Good for leaving it running on a spare machine (64-bit Intel/AMD or ARM, such as a Raspberry Pi with a 64-bit system). |
+| `--firefox` | What the double-click files run. A separate, locked-down Firefox that this downloads (after asking; `-q` skips the question) and verifies, starts without a click, and keeps redacted logs. It opens a notes tab with the bandwidth figures and keeps the Snowflake tab from being slowed in the background. Good for leaving it running on a spare machine (64-bit Intel/AMD or ARM, such as a Raspberry Pi with a 64-bit system). |
 | `--firefox --info-page` | Same, with a page explaining Snowflake around the switch. |
 | `--extension` | A separate Firefox with Tor's Snowflake **extension** (latest version). The extension can't be bandwidth-capped. |
 | `--generate-site DIR` | Write a web page you can put on your own website so visitors can run a Snowflake. |

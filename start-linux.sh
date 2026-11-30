@@ -36,6 +36,10 @@ opened_for_us() {
     esac
 }
 
+# No options (a double-click): the separate Firefox, which switches
+# Snowflake on by itself and back on after the page's daily reload. Options
+# given are passed on as they are.
+(($#)) || set -- --firefox
 "$here/bin/snowflake.sh" "$@"
 status=$?
 if [[ -t 0 ]] && opened_for_us; then

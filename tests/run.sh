@@ -442,9 +442,11 @@ check "no stray temp files in site dir" test "$(ls -A "$SITE")" = index.html
 check "site page: switch on each visit, because of Tor's bug" grep -q "Switch it on each visit:</strong> click the <em>Enabled</em> switch. A bug in Tor's Snowflake page" "$SITE/index.html"
 check "site page: daily refresh says it turns Snowflake off" grep -q 'Because of the same bug, this turns your Snowflake off' "$SITE/index.html"
 check "site page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$SITE/index.html" | tail -1)" = '<h2>Bandwidth'
-check "site page: a rule before every section" test "$(grep -c '^<hr>$' "$SITE/index.html")" = "$(grep -c '<h2>' "$SITE/index.html")"
-check "site page: no separate-Firefox or restart wording" bash -c "! grep -qE 'separate Firefox|restarts Firefox' '$SITE/index.html'"
+check "site page: a rule before every section" test "$(grep -c '^<hr>$' "$SITE/index.html")" = "$(grep -c '<h2[ >]' "$SITE/index.html")"
+check "site page: Other ways section links the project and its quick start" bash -c "grep -q '<h2 id=\"other-ways\">Other ways to run snowflake-onramp</h2>' '$SITE/index.html' && grep -qF 'href=\"https://github.com/jas0ndiamond/snowflake-onramp/blob/main/QUICKSTART.md\"' '$SITE/index.html' && grep -qF 'git clone https://github.com/jas0ndiamond/snowflake-onramp.git' '$SITE/index.html'"
+check "site page: no separate-Firefox notes or restart wording" bash -c "! grep -qE 'This is a separate Firefox|restarts Firefox|Ctrl\\+C' '$SITE/index.html'"
 check "info page: says Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$iprof/sfb-page/index.html"
+check "info page: Other ways section, with addresses as text, not links" bash -c "grep -q 'Other ways to run snowflake-onramp' '$iprof/sfb-page/index.html' && ! grep -q 'href=\"http' '$iprof/sfb-page/index.html'"
 check "info page: no QR marker or link" bash -c "! grep -qE 'qr-link|qr\\.png' '$iprof/sfb-page/index.html'"
 check "info page: separate-Firefox note, no each-visit wording" bash -c "grep -q 'This is a separate Firefox' '$iprof/sfb-page/index.html' && ! grep -q 'Switch it on each visit' '$iprof/sfb-page/index.html'"
 # The same warning, first on every page: the site, the info page and the notes tab.
@@ -470,17 +472,50 @@ check "no template markers in any notes variant" bash -c "! grep -qE '@@|<!--(BE
 check "notes page has no scripts, remote content or links" bash -c "! grep -qiE '<script|<link|src=|href=|url\\(' '$T'/notes-*.html"
 check "notes page opens with the same warning as the site" test "$(warning "$T/notes-default.html")" = "$(warning "$SITE/index.html")"
 check "notes page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$T/notes-default.html" | tail -1)" = '<h2>Bandwidth'
-check "notes page: a rule before every section" test "$(grep -c '^<hr>$' "$T/notes-default.html")" = "$(grep -c '<h2>' "$T/notes-default.html")"
+check "notes page: a rule before every section" test "$(grep -c '^<hr>$' "$T/notes-default.html")" = "$(grep -c '<h2[ >]' "$T/notes-default.html")"
 check "NAT explanations identical on the notes tab and the site page" test "$(grep '<li><strong>\(unknown\|restricted\|unrestricted\):' "$T/notes-default.html")" = "$(grep '<li><strong>\(unknown\|restricted\|unrestricted\):' "$SITE/index.html")"
+# Same general information on every page (site, info page, notes tab),
+# in the same order, worded for each mode.
+PARITY=("$SITE/index.html" "$iprof/sfb-page/index.html" "$T/notes-default.html" "$T/notes-ext.html")
+# on_every_page TEXT - every page in PARITY contains TEXT.
+on_every_page() { local f; for f in "${PARITY[@]}"; do grep -qF -- "$1" "$f" || { echo "     missing in $f"; return 1; }; done; }
+# same_on_every_page COMMAND... - COMMAND FILE prints the same on every page.
+same_on_every_page() { local f x o="" first=1; for f in "${PARITY[@]}"; do x=$("$@" "$f"); ((first)) || [[ $x == "$o" ]] || { echo "     differs in $f"; return 1; }; o=$x first=0; done; }
+headings() { grep -o '<h2[^>]*>[^<]*' "$1" | sed 's/<h2[^>]*>//'; }
+shared_text() { grep -E '^<p>Snowflake is a Tor Project tool|<strong>(What it shares|Your IP address|unknown|restricted|unrestricted):' "$1"; }
+for item in 'class="warning"' '<h2>What is Snowflake?</h2>' '<strong>What it shares:</strong>' '<strong>Your IP address:</strong>' \
+    'Read more' 'Thank you for sharing your bandwidth' '<h2>Keep it running</h2>' '<strong>Keep the computer awake.</strong>' \
+    "closing a laptop's lid" 'set the computer not to sleep' '<strong>Stopping it' 'Other ways to run snowflake-onramp</h2>' \
+    'runs Snowflake in three ways' 'container guide' '<h2>NAT type</h2>' "You don't need to do anything about it" '<h2>Good to know</h2>' \
+    '<h2>Bandwidth</h2>' 'One person at a time' 'Hours can pass with nobody connected'; do
+    check "every page has: $item" on_every_page "$item"
+done
+check "every page has its sections in the same order" same_on_every_page headings
+check "site page: note under the switch says it turns itself off at reloads" grep -q '<p class="switch-note">Click <strong>Enabled</strong>. It switches itself off whenever this page reloads' "$SITE/index.html"
+check "site page: metered-connection advice for visitors" grep -q "On a metered connection or a data plan, don't switch it on" "$SITE/index.html"
+check "info page: note under the switch says it turns on by itself" grep -q "This switch turns on by itself; there's nothing to click" "$iprof/sfb-page/index.html"
+check "site page: switch comes before the thank-you and Read more" bash -c "awk '/class=\"badge\"/{b=NR} /class=\"thanks\"/{t=NR} /Read more/{r=NR} END{exit !(b && b<t && t<r)}' '$SITE/index.html'"
+check "notes: log folder in code, redacted variant" grep -q 'kept for 7 days in <code>/logs</code>' "$T/notes-default.html"
+# shellcheck disable=SC2034  # read by render_notes in the sourced script
+check "notes: --unsafe-logging variant says the log isn't redacted" bash -c "(source '$SCRIPT'; OPT_MODE=firefox OPT_RATELIMIT=256k OPT_UNSAFE_LOGGING=1 FIREFOX_VERSION=160.0 LOG_DIR=/logs; render_notes '$T/notes-unsafe.html') && grep -q 'is <strong>not</strong> redacted' '$T/notes-unsafe.html' && ! grep -q 'kept for' '$T/notes-unsafe.html' && ! grep -q '@@' '$T/notes-unsafe.html'"
+check "extension notes: no claim it comes back after a daily refresh" bash -c "! grep -q 'comes back on after the daily refresh' '$T/notes-ext.html'"
+check "shared text identical on every page (summary, shares, NAT)" same_on_every_page shared_text
 check "notes page: Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$T/notes-default.html"
 check "notes page explains all three NAT types" bash -c "for t in unknown restricted unrestricted; do grep -q \"<li><strong>\$t:</strong>\" '$T/notes-default.html' || exit 1; done"
 check "extension notes: NAT recheck without the daily refresh" bash -c "grep -q 'checked each time Snowflake starts, every' '$T/notes-ext.html' && ! grep -q 'including the daily refresh' '$T/notes-ext.html'"
 check "notes page says it's a separate Firefox" bash -c "grep -q 'This is a separate Firefox' '$T/notes-default.html' && grep -q 'This is a separate Firefox' '$T/notes-ext.html'"
 check "Windows wrapper clears PSModulePath for Windows PowerShell" grep -q 'set "PSModulePath="' "$ROOT/start-windows.cmd"
 check "Windows wrapper refuses to run from inside a zip" grep -q 'if not exist "%~dp0lib\\common.ps1" goto notextracted' "$ROOT/start-windows.cmd"
-check "Windows wrapper runs bin\\snowflake.ps1" grep -qF -- '-File "%~dp0bin\snowflake.ps1" %*' "$ROOT/start-windows.cmd"
+check "Windows wrapper runs bin\\snowflake.ps1, passing options on" grep -qF -- '-File "%~dp0bin\snowflake.ps1" %*' "$ROOT/start-windows.cmd"
+check "Windows wrapper: no options runs --firefox" grep -qF -- '-File "%~dp0bin\snowflake.ps1" --firefox' "$ROOT/start-windows.cmd"
+check "Windows wrapper keeps CRLF line endings (cmd.exe labels)" bash -c "test \"\$(grep -c \$'\\r\$' '$ROOT/start-windows.cmd')\" = \"\$(wc -l <'$ROOT/start-windows.cmd')\""
 # shellcheck disable=SC2016  # literal text in the wrappers
 check "macOS wrapper runs bin/snowflake.sh" grep -qF './bin/snowflake.sh "$@"' "$ROOT/start-macos.command"
+# macOS wrapper: run with a stub bin/snowflake.sh (it pauses; stdin is closed).
+MW=$T/macwrap; mkdir -p "$MW/bin"; cp "$ROOT/start-macos.command" "$MW/"
+printf '#!/bin/sh\necho "stub ran: $*"\n' >"$MW/bin/snowflake.sh"; chmod +x "$MW/bin/snowflake.sh" "$MW/start-macos.command"
+check "macOS wrapper: no options runs --firefox" bash -c "'$MW/start-macos.command' </dev/null 2>/dev/null | grep -qx 'stub ran: --firefox'"
+check "macOS wrapper: options passed on unchanged" bash -c "'$MW/start-macos.command' --ratelimit 128k </dev/null 2>/dev/null | grep -qx 'stub ran: --ratelimit 128k'"
 # shellcheck disable=SC2016  # literal text in the wrappers
 check "Linux wrapper runs bin/snowflake.sh" grep -qF '"$here/bin/snowflake.sh" "$@"' "$ROOT/start-linux.sh"
 # The Linux wrapper's closing pause: only in a window opened to run it, not
@@ -490,8 +525,11 @@ if command -v script >/dev/null 2>&1; then
     WR=$T/wrapper; mkdir -p "$WR/bin"; cp "$ROOT/start-linux.sh" "$WR/"
     printf '#!/bin/sh\necho "stub ran: $*"\nexit 3\n' >"$WR/bin/snowflake.sh"; chmod +x "$WR/bin/snowflake.sh"
     wrap() { printf '\n' | script -qec "$1" /dev/null 2>&1; }
+    out=$(wrap "bash -c '\"$WR/start-linux.sh\"; exit \$?'")
+    check "Linux wrapper: no options runs --firefox" grep -q 'stub ran: --firefox' <<<"$out"
     out=$(wrap "bash -c '\"$WR/start-linux.sh\" --help; exit \$?'"); rc=$?
     check "Linux wrapper typed in a shell: no pause" bash -c "grep -q 'stub ran: --help' <<<\"\$1\" && ! grep -q 'Press Enter' <<<\"\$1\"" _ "$out"
+    check "  ...options passed on unchanged (no --firefox added)" bash -c "! grep -q -- '--firefox' <<<\"\$1\"" _ "$out"
     check "  ...exit status passed on" test "$rc" -eq 3
     out=$(wrap "\"$WR/start-linux.sh\" --help"); rc=$?
     check "Linux wrapper in a window opened for it: pauses" grep -q 'Press Enter to close this window' <<<"$out"

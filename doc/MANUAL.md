@@ -13,8 +13,15 @@ rather than repeating it.
 | macOS | `start-macos.command` (first time: right-click → Open) | `bin/snowflake.sh [options]` |
 | Linux | `start-linux.sh` (choose "Run" if asked) | `bin/snowflake.sh [options]` |
 
-The double-click files run the same entry script with no options and keep
-their window open at the end so messages can be read. `bin/snowflake-browser.sh`
+The double-click files run the same entry script and keep their window
+open at the end so messages can be read. With no options (a double-click)
+they run `--firefox`: Snowflake starts by itself, and the launcher turns it
+back on after the page's daily reload (see [The badge page](#the-badge-page)),
+which the default-browser mode can't do. Options given to them are passed
+on unchanged, so `start-windows.cmd --ratelimit 128k` is the default-browser
+mode; add `--firefox` to keep the separate Firefox. On Linux the
+double-click therefore needs `--firefox`'s programs
+([Requirements](#requirements)). `bin/snowflake-browser.sh`
 still works and means `bin/snowflake.sh --firefox`.
 
 On Windows, double-clicking `start-windows.cmd` inside the zip, without
@@ -234,6 +241,16 @@ figures, generated from `page/notes.html.in`:
   page modes also explain the 24-hour reload, and that the launcher
   restarts Firefox after it (see [The badge page](#the-badge-page)).
 - What is shared, the Firefox version, and where the redacted log is.
+
+The notes tab, the info page and the static site page give the same
+general information, in the same order, worded for each mode: the
+network-consent warning; what Snowflake is, what it shares and who sees
+your IP address; keeping it running (switching it on, keeping it open,
+keeping the computer awake, the daily refresh, what stopping it does);
+other ways to run snowflake-onramp; NAT types; good to know; bandwidth.
+`tests/run.sh` checks that every page has each item, the same section
+order, and identical shared text. Pages shown in the separate Firefox give
+web addresses as plain text, since that Firefox opens nothing else.
 
 It has no scripts and loads nothing remote. The policy's WebsiteFilter
 allows it as `file:///*/sfb-page/notes.html`. Closing the tab changes
@@ -747,7 +764,7 @@ Canada and the EU/UK.
 | `no browser that can run Snowflake was found` | Install Firefox or Chrome, or use `--firefox`. `--list-browsers` shows what was detected. |
 | Wrong browser opened | Use `--browser NAME`; `--list-browsers` shows the names. On Linux the default comes from `xdg-settings`; on Windows from the https "UserChoice" setting; on macOS from LaunchServices. |
 | Double-clicking `start-macos.command` (macOS): "can't be opened because it is from an unidentified developer" | Right-click (Control-click) it, choose **Open**, then **Open** again. Needed once. |
-| Double-clicking `start-linux.sh` (Linux) opens a text editor | Your file manager runs scripts only when asked: right-click → Run, or enable "executable text files: ask" (GNOME Files: Preferences). Or run `bin/snowflake.sh` in a terminal. |
+| Double-clicking `start-linux.sh` (Linux) opens a text editor | Your file manager runs scripts only when asked: right-click → Run, or enable "executable text files: ask" (GNOME Files: Preferences). Or run `bin/snowflake.sh --firefox` in a terminal. |
 | Windows: "running scripts is disabled on this system" | Start it with `start-windows.cmd`, which passes `-ExecutionPolicy Bypass` for this run only. |
 | Windows, `--firefox`/`--extension`: "Windows Defender Firewall has blocked some features of Firefox" | Windows asks about the downloaded Firefox, probably again for each new version. **Cancel** is fine: in testing, Snowflake connected to a user while this was still unanswered (blocked). **Allow access** needs an administrator and isn't required. |
 | Windows, `--firefox`/`--extension`: "Would you like to pin Firefox to your taskbar?" | Firefox asks Windows this itself. Choose **No, thanks**; it changes nothing for Snowflake. |
@@ -787,4 +804,5 @@ doc/FINDINGS.md:
    from `$TMPDIR`; Ctrl+C does the same.
 7. `--firefox --info-page` and `--extension` start the same way.
 8. Double-clicking `start-macos.command` in Finder opens Terminal and
-   runs it (after right-click → Open the first time).
+   runs `--firefox` (after right-click → Open the first time): it asks
+   before downloading, and the separate Firefox starts Snowflake by itself.

@@ -496,6 +496,15 @@ issues for consent, localStorage, toggle, remember).
   - The site and own-browser pages tell visitors to switch it on each
     visit and after the daily reload; nothing on our side can keep consent
     in Tor's cross-site frame.
+  - **Decision (2026-11-29):** the double-click files run `--firefox`
+    when given no options, so volunteers get the mode that turns itself
+    back on. Cost: a 90 MB download on first use, and on Linux the
+    `--firefox` programs ([Requirements](MANUAL.md#requirements)); on
+    macOS that path is still untested. Options given are passed on
+    unchanged. `start-windows.cmd` uses `goto` rather than a `( )` block
+    (an argument with `)` would break it; tested on Windows 10 under
+    `cmd.exe` with a stub, 2026-11-29) and is kept in CRLF (`.gitattributes`
+    `*.cmd -text`), since `cmd.exe` can miss labels in LF-only files.
   - Tested with a stub Firefox (tests/run.sh: restart, re-seed into a DB
     with a different `user_version`, user switch-off, the 10-minute guard)
     and the Windows detection and re-seed in tests/run.ps1. A real 24 h
