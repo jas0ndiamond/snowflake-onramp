@@ -1,12 +1,15 @@
 # Builds the static site (tools/create_site_dist.sh) and publishes it to
 # GitHub Pages. Repository settings: Pages -> Source: "GitHub Actions".
+# Runs only when started by hand (Actions -> Pages -> Run workflow, or
+# "gh workflow run Pages"), so pushes don't deploy. To deploy on every push
+# to main, add under "on:":
+#   push:
+#     branches: [main]
 # Actions are pinned to full commit SHAs (tag in the comment); update both
 # together.
 name: Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

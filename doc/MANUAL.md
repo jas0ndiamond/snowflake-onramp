@@ -364,8 +364,10 @@ handouts.
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` publishes the bundle on every push to `main`
-(or when run by hand from the Actions tab):
+`.github/workflows/pages.yml` publishes the bundle when you run it by hand
+(**Actions → Pages → Run workflow**, or `gh workflow run Pages`). Pushes
+don't trigger it; to deploy on every push to `main`, add a `push:` trigger
+(see the comment at the top of the file). Each run:
 1. installs the test tools and `qrencode` on the runner;
 2. runs `tests/run.sh`, so a failing test publishes nothing;
 3. builds the bundle with the site address from `actions/configure-pages`;

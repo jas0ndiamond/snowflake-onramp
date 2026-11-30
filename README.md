@@ -86,39 +86,5 @@ Snowflake. All other documentation is in [`doc/`](doc/):
   [gotchas](doc/FINDINGS.md#gotchas), each with status, date and evidence.
   Read the gotchas before changing the code. Add to this file whenever
   something new is found.
-
-## Status
-
-| System | Tested |
-|---|---|
-| Linux (Debian 13) | Automated tests; real runs of every mode. |
-| Windows 10 (PowerShell 5.1 and 7) | Automated tests; real runs of `--firefox`, `--info-page`, `--extension` (headless, over SSH); browser detection. A visible-window run by a person is still to do. |
-| macOS | **Not yet run on a Mac.** See the [macOS checklist](doc/MANUAL.md#macos-checklist). |
-
-## For developers
-
-```bash
-bash tests/run.sh                                   # Linux, offline
-shellcheck -x bin/*.sh lib/*.sh platform/*.sh tests/run.sh start-linux.sh start-macos.command
-```
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\run.ps1   # Windows
-```
-
-| Path | Purpose |
-|---|---|
-| `start-windows.cmd`, `start-macos.command`, `start-linux.sh` | What volunteers double-click; each runs `bin/snowflake.ps1` or `bin/snowflake.sh` and keeps its window open |
-| `bin/snowflake.sh`, `bin/snowflake.ps1` | Entry points: detect the system, load the shared and platform code |
-| `bin/snowflake-browser.sh` | Compatibility: `bin/snowflake.sh --firefox` |
-| `lib/common.sh`, `lib/common.ps1` | Shared core: constants, messages, helpers, entry; loads the other `lib/` files |
-| `lib/options`, `page`, `browser`, `firefox`, `cache`, `extension`, `profile`, `launch` (`.sh` and `.ps1`) | Shared logic by topic: options and help; page templates and `--generate-site`; default-browser mode; Firefox download and install; `--cache`; `--extension`; profile; logging, launch and cleanup |
-| `platform/linux.sh`, `platform/macos.sh`, `platform/windows.ps1` | Browser detection, Firefox download/verification, launch |
-| `lib/policies.json`, `lib/user.js` | Firefox lockdown and profile prefs |
-| `lib/redact.rules` | Log redaction rules, shared by perl and .NET |
-| `page/index.html.in`, `page/notes.html.in` | Info page and static-site template; notes-tab template |
-| `tools/create_site_dist.sh`, `tools/apache-vhost.conf.in` | Build the deployable site (a directory, `.tar.gz` or `.zip`): the page, a QR code of its URL, and optionally an Apache vhost |
-| `.github/workflows/pages.yml` | Test, build and publish the site to GitHub Pages |
-| `tools/search-engines.sh` | After a Firefox update: check the search-engine policy still hides every engine except DuckDuckGo |
-| `keys/mozilla-release-KEY.asc` | Pinned Mozilla release signing key (Linux) |
-| `tests/run.sh`, `tests/run.ps1`, `tests/golden/` | Test suites; both check the same site-page and notes-page golden files |
-| `doc/MANUAL.md`, `doc/FINDINGS.md` | Manual; findings and gotchas |
+- [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md): running the tests, what has
+  been tested on which system, and what each file does.

@@ -70,8 +70,9 @@ tools/create_site_dist.sh --url https://example.org/ --out dist \
 ```
 
 - **GitHub Pages:** set the repository's **Settings → Pages → Source** to
-  **GitHub Actions**, then push to `main`. `.github/workflows/pages.yml`
-  builds and publishes it.
+  **GitHub Actions**, push, then run **Actions → Pages → Run workflow**
+  (or `gh workflow run Pages`). `.github/workflows/pages.yml` tests, builds
+  and publishes it. Pushes alone don't deploy.
 - **Your own Apache server behind Cloudflare:** see
   [doc/MANUAL.md → Your own Apache server behind Cloudflare](doc/MANUAL.md#your-own-apache-server-behind-cloudflare).
 
