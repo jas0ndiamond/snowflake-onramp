@@ -31,6 +31,18 @@
   ul.readmore { margin: 0 0 .75rem; }
   ul.readmore li { margin: .15rem 0; }
   .readmore code { font-size: 1em; }
+  .addr { text-decoration: underline dotted; cursor: help; }
+  .flow { list-style: none; padding: 0; margin: .5rem 0 .75rem; display: flex; gap: 1.4rem; }
+  .flow li { flex: 1 1 0; margin: 0; position: relative; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: .85rem; line-height: 1.3; color: var(--muted); }
+  .flow li strong { display: block; color: var(--fg); font-size: .9rem; margin-bottom: .15rem; }
+  .flow li.you { border: 2px solid var(--accent); }
+  .flow li.you strong { color: var(--accent); }
+  .flow li:not(:last-child)::after { content: "\2194"; position: absolute; right: -1.1rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; }
+  .flow-caption { margin: 0 0 .75rem; }
+  @media (max-width: 40rem) {
+    .flow { flex-direction: column; gap: 1.3rem; }
+    .flow li:not(:last-child)::after { content: "\2195"; right: auto; left: 50%; top: auto; bottom: -1.25rem; transform: translateX(-50%); }
+  }
   p { margin: 0 0 .75rem; }
   .muted { color: var(--muted); font-size: .9rem; }
   code { font-size: .9em; }
@@ -39,24 +51,35 @@
 <body>
 <main>
 <p class="warning">Only run Snowflake on a network whose owner agrees to it.<br>Do not run it at work, at school, or on any other network you don't control, unless you are authorized and know what you're doing.</p>
-<h1>Your Snowflake: how it runs</h1>
-<p class="lede">Snowflake is running in the other tab of this window. This tab is only notes: you can close it, but keep the window open.</p>
+<h1>snowflake-onramp - a quick way to launch an instance of Tor Snowflake</h1>
+<p class="lede">Thank you for running this project.<br>
+Snowflake is running in the other tab of this window.<br>
+This tab is only notes: you can close it, but keep the window open.</p>
 
 <hr>
 <h2>What is Snowflake?</h2>
-<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: it passes a censored person's encrypted traffic on to Tor through your internet connection.</p>
+<p>Snowflake is a Tor Project tool that helps people in countries that censor the internet reach the Tor network, so they can read, write and talk freely. A Snowflake is a small proxy that runs in a web browser: through your internet connection, it relays a censored person's encrypted connection to a Tor bridge, their first step into the Tor network. User traffic is not accessible to anyone running Snowflake: it stays encrypted from that person to Tor, so you can't read it, and the websites they visit see a Tor address, never yours.</p>
 <ul class="shares">
   <li><strong>What it shares:</strong> your internet connection, not your files or browsing. The people you help reach the Tor network through you; they do not see your activity and you do not see theirs.</li>
-  <li><strong>Your IP address:</strong> the people you help, and a censor watching for Snowflakes, can see it. At worst, your IP address gets blocked in that country.</li>
+  <li><strong>Your IP address:</strong> the people you help can see it, and so can a censor trying to find Snowflake proxies to block. At worst, your IP address gets blocked in that country.</li>
 </ul>
 <p class="thanks">Thank you for sharing your bandwidth with people who need it.</p>
 
 <p class="muted readmore">Read more (these aren't links: type them into your usual browser, because this Firefox only opens Snowflake):</p>
 <ul class="readmore">
-  <li>What Snowflake is - <code>snowflake.torproject.org</code></li>
-  <li>Ways to run a Snowflake - <code>community.torproject.org/relay/setup/snowflake</code></li>
-  <li>How censored people use it - <code>support.torproject.org/tor-browser/circumvention</code></li>
+  <li>What Snowflake is - <code class="addr" title="This is a self-contained browser for snowflake-onramp, and it only opens Snowflake. Copy this address into your regular browser.">https://snowflake.torproject.org/</code></li>
+  <li>Ways to run a Snowflake - <code class="addr" title="This is a self-contained browser for snowflake-onramp, and it only opens Snowflake. Copy this address into your regular browser.">https://community.torproject.org/relay/setup/snowflake/</code></li>
+  <li>How censored people use it - <code class="addr" title="This is a self-contained browser for snowflake-onramp, and it only opens Snowflake. Copy this address into your regular browser.">https://support.torproject.org/tor-browser/circumvention/</code></li>
 </ul>
+<p class="muted readmore">How a connection travels:</p>
+<ol class="flow" aria-label="How a connection travels, in order">
+  <li><strong>Censored person</strong>in a country that blocks Tor</li>
+  <li class="you"><strong>Your Snowflake</strong>relays their encrypted connection</li>
+  <li><strong>Tor's Snowflake bridge</strong>their first step into Tor</li>
+  <li><strong>Tor network</strong>middle and exit relays</li>
+  <li><strong>Website</strong>sees a Tor address, never yours</li>
+</ol>
+<p class="muted flow-caption">Traffic flows both ways, encrypted from the person all the way into Tor: your Snowflake passes it on but can't read it.</p>
 
 <hr>
 <h2>Keep it running</h2>
@@ -70,14 +93,32 @@
 
 <hr>
 <h2 id="other-ways">Other ways to run snowflake-onramp</h2>
-<p>snowflake-onramp runs Snowflake in three ways:</p>
+<p>snowflake-onramp supports running Snowflake in the following ways. Its quick start guide, at <code class="addr" title="This is a self-contained browser for snowflake-onramp, and it only opens Snowflake. Copy this address into your regular browser.">https://github.com/jas0ndiamond/snowflake-onramp</code>, shows how to set up each one:</p>
 <ul>
-  <li><strong>A separate Firefox</strong> (this one): downloaded and verified by snowflake-onramp, running Tor's Snowflake page (with a bandwidth cap) or its extension. Snowflake starts by itself and comes back on after the daily refresh, with no clicks. It's what double-clicking snowflake-onramp's start file runs.</li>
-  <li><strong>Your own browser:</strong> Tor's Snowflake page, with a click on each visit and after each daily refresh.</li>
-  <li><strong>A page on a website</strong>, where visitors run a Snowflake in their own browser.</li>
+  <li><strong>A self-contained Firefox instance:</strong> like this one, downloaded and verified by snowflake-onramp, running Tor's Snowflake page or extension.
+    <ul>
+      <li>Snowflake starts by itself and comes back on after the daily refresh, with no clicks.</li>
+      <li>Double-clicking snowflake-onramp's start file runs it.</li>
+    </ul>
+  </li>
+  <li><strong>Your default web browser:</strong> Tor's Snowflake page, opened in the browser you normally use.
+    <ul>
+      <li>Nothing to download.</li>
+      <li>It needs a click on <em>Enabled</em> each time the page loads, including after the daily refresh.</li>
+    </ul>
+  </li>
+  <li><strong>A hosted page on a website:</strong> a page at a web address that visitors open in their own browser to run Snowflake.
+    <ul>
+      <li>Each visitor clicks <em>Enabled</em> on each visit.</li>
+      <li>It comes with a QR code of its address, for posters and handouts.</li>
+    </ul>
+  </li>
 </ul>
-<p>To run it, clone <code>github.com/jas0ndiamond/snowflake-onramp</code> and follow its <code>QUICKSTART.md</code>; after that, you start it by double-clicking a file.</p>
-<p class="muted">To run Snowflake around the clock on a server, without a browser, see the Tor Project's container guide: <code>community.torproject.org/relay/setup/snowflake/standalone/docker</code>.</p>
+
+<hr>
+<h2>Run Snowflake directly</h2>
+<p>This project is a wrapper to easily run Snowflake; however, Snowflake can be run directly.</p>
+<p>To run Snowflake around the clock on a server, without a browser, see the Tor Project's container guide: <code class="addr" title="This is a self-contained browser for snowflake-onramp, and it only opens Snowflake. Copy this address into your regular browser.">https://community.torproject.org/relay/setup/snowflake/standalone/docker/</code>.</p>
 
 <hr>
 <h2>NAT type</h2>
@@ -93,6 +134,7 @@
 <hr>
 <h2>Good to know</h2>
 <ul class="muted">
+  <li>This Firefox has its own empty profile, so Snowflake has no access to your regular browser's history, bookmarks, saved passwords, cookies or logged-in sessions.</li>
   <li>Firefox 160.0, downloaded from Mozilla and verified. It installs nothing.</li>
   <li>This run's log, with people's IP addresses removed, is kept for 7 days in <code>/logs</code>.</li>
 </ul>

@@ -445,7 +445,8 @@ check "site page: switch on each visit, because of Tor's bug" grep -q "Switch it
 check "site page: daily refresh says it turns Snowflake off" grep -q 'Because of the same bug, this turns your Snowflake off' "$SITE/index.html"
 check "site page: Bandwidth is the last section" test "$(grep -o '<h2>[^<]*' "$SITE/index.html" | tail -1)" = '<h2>Bandwidth'
 check "site page: a rule before every section" test "$(grep -c '^<hr>$' "$SITE/index.html")" = "$(grep -c '<h2[ >]' "$SITE/index.html")"
-check "site page: Other ways section links the project and its quick start" bash -c "grep -q '<h2 id=\"other-ways\">Other ways to run snowflake-onramp</h2>' '$SITE/index.html' && grep -qF 'href=\"https://github.com/jas0ndiamond/snowflake-onramp/blob/main/QUICKSTART.md\"' '$SITE/index.html' && grep -qF 'git clone https://github.com/jas0ndiamond/snowflake-onramp.git' '$SITE/index.html'"
+check "site page: Other ways section links the project and its quick start" bash -c "grep -qF 'This page comes from <a href=\"https://github.com/jas0ndiamond/snowflake-onramp\"' '$SITE/index.html' && grep -qF 'href=\"https://github.com/jas0ndiamond/snowflake-onramp/blob/main/QUICKSTART.md\"' '$SITE/index.html'"
+check "  ...and no clone command" bash -c "! grep -q 'git clone' '$SITE/index.html'"
 check "site page: no separate-Firefox notes or restart wording" bash -c "! grep -qE 'This is a separate Firefox|restarts Firefox|Ctrl\\+C' '$SITE/index.html'"
 check "info page: says Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$iprof/sfb-page/index.html"
 check "info page: Other ways section, with addresses as text, not links" bash -c "grep -q 'Other ways to run snowflake-onramp' '$iprof/sfb-page/index.html' && ! grep -q 'href=\"http' '$iprof/sfb-page/index.html'"
@@ -487,12 +488,17 @@ headings() { grep -o '<h2[^>]*>[^<]*' "$1" | sed 's/<h2[^>]*>//'; }
 shared_text() { grep -E '^<p>Snowflake is a Tor Project tool|<strong>(What it shares|Your IP address|unknown|restricted|unrestricted):' "$1"; }
 for item in 'class="warning"' '<h2>What is Snowflake?</h2>' '<strong>What it shares:</strong>' '<strong>Your IP address:</strong>' \
     'Read more' 'Thank you for sharing your bandwidth' '<h2>Keep it running</h2>' '<strong>Keep the computer awake.</strong>' \
-    "closing a laptop's lid" 'set the computer not to sleep' '<strong>Stopping it' 'Other ways to run snowflake-onramp</h2>' \
-    'runs Snowflake in three ways' 'container guide' '<h2>NAT type</h2>' "You don't need to do anything about it" '<h2>Good to know</h2>' \
+    "closing a laptop's lid" 'set the computer not to sleep' '<strong>Stopping it' 'Other ways to run snowflake-onramp</h2>' '<h2>Run Snowflake directly</h2>' 'User traffic is not accessible to anyone running Snowflake' 'a wrapper to easily run Snowflake; however, Snowflake can be run directly.' 'bookmarks, saved passwords' \
+    'supports running Snowflake in the following ways' 'container guide' '<h2>NAT type</h2>' "You don't need to do anything about it" '<h2>Good to know</h2>' \
     '<h2>Bandwidth</h2>' 'One person at a time' 'Hours can pass with nobody connected'; do
     check "every page has: $item" on_every_page "$item"
 done
 check "every page has its sections in the same order" same_on_every_page headings
+# Pages in the launcher's Firefox show web addresses as text (it opens only
+# Snowflake); each one carries a tooltip saying to copy it into another browser.
+check "launcher pages: every web address has the copy-it tooltip" bash -c "for f; do test \$(grep -c 'class=\"addr\"' \"\$f\") -ge 5 || exit 1; done" _ "$iprof/sfb-page/index.html" "$T/notes-default.html" "$T/notes-ext.html"
+check "  ...and no address without it" bash -c "! grep -hoE '<code[^>]*>https?://[^<]*</code>' \"\$@\" | grep -qv 'class=\"addr\"'" _ "$iprof/sfb-page/index.html" "$T/notes-default.html" "$T/notes-ext.html"
+check "every way in Other ways has a description and two sub-bullets" bash -c "for f; do test \$(sed -n '/id=\"other-ways\"/,/<hr>/p' \"\$f\" | grep -c '^      <li>') -eq 6 || exit 1; done" _ "$SITE/index.html" "$iprof/sfb-page/index.html" "$T/notes-default.html"
 favicon_uri() { grep -o 'rel="icon" type="image/png" href="data:image/png;base64,[A-Za-z0-9+/=]*"' "$1" | sed 's/.*base64,//; s/"$//'; }
 check "every page has the favicon, the same one" same_on_every_page favicon_uri
 check "  ...and it is page/favicon.png" test "$(favicon_uri "$SITE/index.html")" = "$(base64 -w0 "$ROOT/page/favicon.png")"
@@ -505,8 +511,15 @@ check "site page: switch comes before the thank-you and Read more" bash -c "awk 
 check "notes: log folder in code, redacted variant" grep -q 'kept for 7 days in <code>/logs</code>' "$T/notes-default.html"
 # shellcheck disable=SC2034  # read by render_notes in the sourced script
 check "notes: --unsafe-logging variant says the log isn't redacted" bash -c "(source '$SCRIPT'; OPT_MODE=firefox OPT_RATELIMIT=256k OPT_UNSAFE_LOGGING=1 FIREFOX_VERSION=160.0 LOG_DIR=/logs; render_notes '$T/notes-unsafe.html') && grep -q 'is <strong>not</strong> redacted' '$T/notes-unsafe.html' && ! grep -q 'kept for' '$T/notes-unsafe.html' && ! grep -q '@@' '$T/notes-unsafe.html'"
-check "extension notes: no claim it comes back after a daily refresh" bash -c "! grep -q 'comes back on after the daily refresh' '$T/notes-ext.html'"
+check "extension notes: no unqualified claim it comes back after a daily refresh" bash -c "! grep -q 'starts by itself and comes back on after the daily refresh' '$T/notes-ext.html' && grep -q 'With Tor.s page, it also comes back on' '$T/notes-ext.html'"
 check "shared text identical on every page (summary, shares, NAT)" same_on_every_page shared_text
+flow_block() { sed -n '/<ol class="flow"/,/flow-caption/p' "$1"; }
+check "every page ends What is Snowflake? with the same connection flow" bash -c "for f; do sed -n '/<h2>What is Snowflake/,/<h2>Keep it running/p' \"\$f\" | grep -q 'class=\"flow\"' || exit 1; done" _ "${PARITY[@]}"
+check "  ...identical" same_on_every_page flow_block
+two_way_arrows() { grep -qF 'content: "\2194";' "$1" && grep -qF 'content: "\2195";' "$1" && ! grep -qF -e 'content: "\2192";' -e 'content: "\2193";' "$1" && grep -q 'Traffic flows both ways' "$1"; }
+check "  ...with two-way arrows, as traffic flows both ways" two_way_arrows "$SITE/index.html"
+check "  ...five steps, in order" bash -c "test \"\$(grep -o '<li[^>]*><strong>[^<]*' '$SITE/index.html' | sed -n '/Censored person/,/Website/p' | sed 's/.*<strong>//' | tr '\n' '|')\" = 'Censored person|Your Snowflake|Tor'\\''s Snowflake bridge|Tor network|Website|'"
+check "notes tab: heading and thank-you intro" bash -c "for f; do grep -q '<h1>snowflake-onramp - a quick way to launch an instance of Tor Snowflake</h1>' \"\$f\" && grep -q '<p class=\"lede\">Thank you for running this project.<br>\$' \"\$f\" && grep -q '^This tab is only notes' \"\$f\" || exit 1; done" _ "$T/notes-default.html" "$T/notes-ext.html"
 check "notes page: Firefox is restarted after the daily reload" grep -q 'snowflake-onramp notices and restarts Firefox' "$T/notes-default.html"
 check "notes page explains all three NAT types" bash -c "for t in unknown restricted unrestricted; do grep -q \"<li><strong>\$t:</strong>\" '$T/notes-default.html' || exit 1; done"
 check "extension notes: NAT recheck without the daily refresh" bash -c "grep -q 'checked each time Snowflake starts, every' '$T/notes-ext.html' && ! grep -q 'including the daily refresh' '$T/notes-ext.html'"

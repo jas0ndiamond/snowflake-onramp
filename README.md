@@ -54,8 +54,9 @@ your computer is changed. To use your own browser instead, see
   20 seconds and carries on through another Snowflake. Closing the tab has
   the same effect.
 - **What's shared:** your internet connection, not your files or browsing.
-  The people you help, and a censor looking for Snowflakes, can see your IP
-  address; at worst it gets blocked inside the censoring country. See
+  The people you help can see your IP address, and so can a censor trying to
+  find Snowflake proxies to block; at worst it gets blocked inside the
+  censoring country. See
   [doc/MANUAL.md → Risks](doc/MANUAL.md#risks).
 
 ## More options
